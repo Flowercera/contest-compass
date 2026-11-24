@@ -32,6 +32,7 @@ class ChatMessageResponse(BaseSchema):
 
     role: Literal["user", "assistant"]
     content: str
+    additional_info: list[dict] | None = None
 
 
 class ChatHistoryResponse(BaseSchema):

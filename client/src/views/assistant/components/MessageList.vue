@@ -48,7 +48,12 @@ const scrollEl = ref(null)
 watch(
   () => [
     props.messages.length,
-    props.messages.map((message) => message.content?.length ?? 0).join(','),
+    props.messages
+      .map(
+        (message) =>
+          `${message.content?.length ?? 0}:${message.additionalInfo?.length ?? 0}`
+      )
+      .join(','),
     props.pendingInterrupt,
     props.sending
   ],

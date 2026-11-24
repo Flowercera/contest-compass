@@ -17,12 +17,15 @@
       </div>
     </div>
 
-    <div v-for="(group, groupIndex) in competitionGroups" :key="groupIndex" class="competition-block">
-      <strong class="block-title">{{ group.title }}</strong>
+    <div v-if="competitionList.length" class="competition-block">
+      <strong class="block-title">
+        {{ competitionTitleLabel }}
+        <span class="count">（{{ competitionList.length }}）</span>
+      </strong>
       <div class="competition-grid">
         <article
-          v-for="(competition, index) in group.competitions"
-          :key="competition.id ?? index"
+          v-for="(competition, index) in visibleCompetitions"
+          :key="competitionKey(competition, index)"
           class="competition-info-card"
           :class="{ 'is-clickable': detailIdOf(competition) }"
           @click="openDetail(competition)"
@@ -59,15 +62,26 @@
           </div>
         </article>
       </div>
+      <button
+        v-if="competitionList.length > VISIBLE_LIMIT"
+        type="button"
+        class="expand-toggle"
+        @click="expanded = !expanded"
+      >
+        <el-icon><component :is="expanded ? ArrowUp : ArrowDown" /></el-icon>
+        {{ expanded ? '收起' : `展开全部 ${competitionList.length} 项` }}
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Clock, Document, OfficeBuilding } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowUp, Clock, Document, OfficeBuilding } from '@element-plus/icons-vue'
 import { levelMap, levelColors, categoryMap, isUrgent, isExpired } from '@/utils/contest'
+
+const VISIBLE_LIMIT = 3
 
 const props = defineProps({
   info: { type: Array, default: () => [] },
@@ -81,6 +95,37 @@ const router = useRouter()
 const competitionGroups = computed(() =>
   props.info.filter((item) => item.type === 'competitions')
 )
+
+const expanded = ref(false)
+
+const competitionList = computed(() => {
+  const seen = new Set()
+  const list = []
+  for (const group of competitionGroups.value) {
+    for (const competition of group.competitions ?? []) {
+      const key = competitionKey(competition, list.length)
+      if (seen.has(key)) continue
+      seen.add(key)
+      list.push(competition)
+    }
+  }
+  return list
+})
+
+const competitionTitleLabel = computed(
+  () => competitionGroups.value.find((group) => group.title)?.title ?? '推荐赛事'
+)
+
+const visibleCompetitions = computed(() =>
+  expanded.value ? competitionList.value : competitionList.value.slice(0, VISIBLE_LIMIT)
+)
+
+function competitionKey(competition, index) {
+  const id = competition.id ?? competition.competition_id
+  if (id !== undefined && id !== null && id !== '') return `id:${id}`
+  const title = competitionTitle(competition)
+  return title && title !== '赛事' ? `title:${title}` : `index:${index}`
+}
 
 function textOf(value) {
   if (value === null || value === undefined) return ''
@@ -170,6 +215,11 @@ function sourceLabel(source) {
   margin-bottom: 8px;
 }
 
+.block-title .count {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
 .source-list {
   display: flex;
   flex-direction: column;
@@ -210,18 +260,18 @@ function sourceLabel(source) {
 
 .competition-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
 }
 
 .competition-info-card {
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   box-shadow: var(--shadow-card);
 }
 
@@ -243,7 +293,7 @@ function sourceLabel(source) {
 
 .card-top h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--color-text-main);
 }
@@ -298,5 +348,25 @@ function sourceLabel(source) {
 
 .registration {
   color: var(--color-text-secondary);
+}
+
+.expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-regular);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.expand-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 </style>

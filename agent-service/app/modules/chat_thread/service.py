@@ -1,8 +1,10 @@
 from uuid import UUID
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.chat.tool_results import extract_competitions_from_tool_message
 
 from .exceptions import ChatThreadNotFound
 from .models import ChatThread
@@ -67,14 +69,22 @@ class ChatThreadService:
         state_snapshot = await self.agent.aget_state(config)
 
         messages: list[ChatMessageResponse] = []
+        pending_info: list[dict] = []
         for message in state_snapshot.values.get("messages", []):
             if isinstance(message, HumanMessage):
-                role = "user"
-            elif isinstance(message, AIMessage):
-                role = "assistant"
-            else:
-                continue
-            if message.text:
-                messages.append(ChatMessageResponse(role=role, content=message.text))
+                messages.append(ChatMessageResponse(role="user", content=message.text))
+            elif isinstance(message, ToolMessage):
+                competitions = extract_competitions_from_tool_message(message)
+                if competitions:
+                    pending_info.append({"competitions": competitions})
+            elif isinstance(message, AIMessage) and message.text:
+                messages.append(
+                    ChatMessageResponse(
+                        role="assistant",
+                        content=message.text,
+                        additional_info=pending_info or None,
+                    )
+                )
+                pending_info = []
 
         return ChatHistoryResponse(thread_id=parse_thread_id(thread_id), messages=messages)
