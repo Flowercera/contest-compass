@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.mapper.NotificationMapper">
+
+    <insert id="insertDeadlineReminders">
+        INSERT INTO notification (user_id, competition_id, title, content, type, is_read, dedup_key, create_time)
+        SELECT f.user_id,
+               c.id,
+               '报名截止提醒',
+               c.title || ' 将于 ' || c.deadline || ' 截止，请及时完成报名。',
+               1,
+               FALSE,
+               'u' || f.user_id || ':c' || c.id || ':d' || CURRENT_DATE || ':t1',
+               CURRENT_TIMESTAMP
+        FROM user_favorite f
+                 JOIN competition c ON c.id = f.competition_id
+        WHERE c.status = 1
+          AND c.deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + 3
+        ON CONFLICT (dedup_key) DO NOTHING
+    </insert>
+
+</mapper>

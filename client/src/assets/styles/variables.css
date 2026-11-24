@@ -1,0 +1,17 @@
+:root {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-bg-page: #f5f7fa;
+  --color-bg-card: #ffffff;
+  --color-text-main: #1f2937;
+  --color-text-regular: #4b5563;
+  --color-text-secondary: #9ca3af;
+  --color-border: #e5e7eb;
+  --color-urgent: #dc2626;
+  --color-expired: #9ca3af;
+  --color-sidebar-bg: #001529;
+  --header-height: 60px;
+  --radius-card: 8px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+}

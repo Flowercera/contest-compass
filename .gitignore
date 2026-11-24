@@ -1,0 +1,28 @@
+# Maven
+server/target/
+
+# Node
+client/node_modules/
+client/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Uploads
+server/uploads/
+
+# Local secrets
+application-local.yml
+
+# 临时抓取数据
+crawl_tmp/
+

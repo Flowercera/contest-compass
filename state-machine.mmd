@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> draft: 站长新建
+
+    state "草稿 (0)" as draft
+    state "已发布 (1)" as published
+    state "已截止 (2)" as closed
+
+    draft --> published: 发布
+    published --> closed: 定时任务（deadline < 今天）
+    published --> draft: 改回草稿
+    closed --> draft: 改回草稿
+
+    note right of draft: 仅站长可见\n可编辑
+    note right of published: 公开可见\n可收藏 / 提醒
+    note right of closed: 公开可见（标记已截止）\n不可手动截止，仅定时任务写入

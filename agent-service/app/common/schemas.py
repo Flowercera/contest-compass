@@ -1,0 +1,19 @@
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict
+
+
+class BaseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+T = TypeVar("T")
+
+
+class PageResult(BaseSchema, Generic[T]):
+    """通用分页结果模型"""
+
+    items: list[T]
+    page: int
+    page_size: int
+    total: int
