@@ -303,11 +303,23 @@ function splitTableRow(line) {
 }
 
 function sanitizeHref(href) {
-  const value = String(href).trim()
-  if (/^(https?:\/\/|mailto:|\/|#)/i.test(value)) return value
+  let value = String(href).trim()
+  const isSafeRelative = (v) => v.startsWith('/') && !v.startsWith('//')
+  if (
+    /^https?:\/\//i.test(value) ||
+    /^mailto:/i.test(value) ||
+    value.startsWith('#') ||
+    isSafeRelative(value)
+  ) {
+    return value
+  }
   // 模型偶尔把字段名一起写进链接地址（如 "detail_url: /detail/31"），提取冒号后的路径
-  const prefixed = /^[a-z_][\w-]*\s*[:：=]\s*(\/\S*)$/i.exec(value)
-  return prefixed ? prefixed[1] : null
+  const prefixed = /^[a-z_][\w-]*\s*[:：=]\s*(.+)$/i.exec(value)
+  if (prefixed) value = prefixed[1].trim()
+  if (isSafeRelative(value)) return value
+  // 模型有时省略前导斜杠（detail/31），补回站内详情路由
+  if (/^detail\/\d+$/i.test(value)) return `/${value}`
+  return null
 }
 
 function escapeRegExp(value) {
