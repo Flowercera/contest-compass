@@ -62,11 +62,16 @@ const props = defineProps({
 const emit = defineEmits(['source-click'])
 
 // 纯文本节点渲染，不使用 v-html，避免恶意 HTML 被执行
-function InlineText(inlineProps) {
-  return (inlineProps.nodes ?? []).map((node, index) => {
+function renderNodes(nodes, renderCitation) {
+  return (nodes ?? []).map((node, index) => {
     switch (node.type) {
       case 'strong':
-        return h('strong', { key: index }, node.text)
+        // 加粗内部可能包裹链接（模型常输出 **[赛事名](/detail/9)**），需要递归渲染
+        return h(
+          'strong',
+          { key: index },
+          node.nodes ? renderNodes(node.nodes, renderCitation) : node.text
+        )
       case 'code':
         return h('code', { key: index, class: 'md-inline-code' }, node.text)
       case 'link':
@@ -82,7 +87,7 @@ function InlineText(inlineProps) {
             key: index,
             type: 'button',
             class: 'source-citation',
-            onClick: () => inlineProps.renderCitation?.(node.sourceId)
+            onClick: () => renderCitation?.(node.sourceId)
           },
           `[${node.number}]`
         )
@@ -90,6 +95,10 @@ function InlineText(inlineProps) {
         return node.text
     }
   })
+}
+
+function InlineText(inlineProps) {
+  return renderNodes(inlineProps.nodes, inlineProps.renderCitation)
 }
 
 InlineText.props = ['nodes', 'renderCitation']
@@ -253,7 +262,7 @@ function parseInline(text, sourceRefs = []) {
         nodes.push({ type: 'text', text: token })
       }
     } else if (token.startsWith('**')) {
-      nodes.push({ type: 'strong', text: token.slice(2, -2) })
+      nodes.push({ type: 'strong', nodes: parseInline(token.slice(2, -2), sourceRefs) })
     } else if (token.startsWith('`')) {
       nodes.push({ type: 'code', text: token.slice(1, -1) })
     } else {
