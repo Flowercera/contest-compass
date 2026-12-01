@@ -87,6 +87,8 @@ class LLMSettings(EnvSettings):
 
     api_key: str = Field(alias="DEEPSEEK_API_KEY")
     chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-v4-flash")
+    dashscope_api_key: str = Field(alias="DASHSCOPE_API_KEY")
+    dashscope_base_url: str | None = Field(alias="DASHSCOPE_BASE_URL", default=None)
 
 
 class LoggingSettings(EnvSettings):
@@ -95,12 +97,26 @@ class LoggingSettings(EnvSettings):
     level: str = Field(alias="LOGGING_LEVEL", default="INFO")
 
 
+class RAGSettings(EnvSettings):
+    """RAG 向量库相关配置"""
+
+    milvus_host: str = Field(alias="MILVUS_HOST", default="127.0.0.1")
+    milvus_port: int = Field(alias="MILVUS_PORT", default=19530)
+    collection_name: str = Field(alias="MILVUS_COLLECTION", default="competition_materials")
+
+    @computed_field
+    @property
+    def milvus_url(self) -> str:
+        return f"http://{self.milvus_host}:{self.milvus_port}"
+
+
 class Settings(BaseSettings):
     app: AppSettings = Field(default_factory=AppSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     portal_db: PortalDatabaseSettings = Field(default_factory=PortalDatabaseSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    rag: RAGSettings = Field(default_factory=RAGSettings)
 
 
 settings = Settings()

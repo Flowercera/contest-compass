@@ -8,18 +8,21 @@
 
 ## 技术栈
 
-- 后端 `server/`：Spring Boot 3.4.1 + Java 17 + MyBatis-Plus 3.5.9 + PostgreSQL 17 + pgvector + Redis
+- 后端 `server/`：Spring Boot 3.4.1 + Java 17 + MyBatis-Plus 3.5.9 + PostgreSQL 17 + Redis
 - 前端 `client/`：Vue 3 + Vite 5 + Element Plus + Pinia + vue-router
-- agent `agent-service/`：FastAPI + LangGraph + PostgreSQL（M5 接入）
+- agent `agent-service/`：FastAPI + LangGraph + PostgreSQL + Milvus（RAG）
 - 包名 `com.itheima`，后端端口 8080，前端开发端口 5173
 
 ## 常用命令
 
 ```bash
-docker compose up -d                    # 启动 PostgreSQL(pgvector) + Redis
+docker compose up -d                    # 启动 PostgreSQL + Redis
 cd server && mvn spring-boot:run        # 启动后端
 cd client && npm run dev                # 启动前端
 cd client && npm run build              # 构建
+cd agent-service && docker compose up -d etcd minio milvus attu   # 启动 Milvus（先按 milvus/user.yaml.example 创建 user.yaml）
+cd agent-service && uv run python scripts/ingest_rag.py           # 赛事语料入库（Milvus + parent_chunks）
+cd agent-service && uv run python -m app.main                     # 启动 agent-service（8001）
 docker exec -i competition-portal-postgres psql -U postgres -d competition_portal < server/src/main/resources/sql/seed.sql   # 可选测试数据
 ```
 

@@ -1,0 +1,12 @@
+# 复制为 milvus/user.yaml 并填入 DashScope API Key（与 .env 的 DASHSCOPE_API_KEY 一致）。
+# milvus/user.yaml 已被 .gitignore 忽略，不要提交。
+credential:
+  dashscope_apikey:
+    apikey: sk-your-dashscope-key
+
+function:
+  rerank:
+    model:
+      providers:
+        ali:
+          credential: dashscope_apikey

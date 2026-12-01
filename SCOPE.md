@@ -13,7 +13,7 @@
 - 内容由**站长一人**维护，取消编辑员/审核员双角色审核流
 - 赛事范围从校内扩到公网，但只做**一次性采集**，不做定时爬虫与运营
 - 浏览保持免登录；学生注册后解锁工具化功能与 AI 助手
-- 数据层从 MySQL 迁移到 **PostgreSQL（单实例双 schema）**，向量用 **pgvector**
+- 数据层从 MySQL 迁移到 **PostgreSQL（单实例双 schema）**，向量检索用 **Milvus**
 
 ## 1. 定位
 
@@ -163,11 +163,11 @@ published(1) / closed(2) --改回草稿--> draft(0)
 ## 7. 数据库与部署架构
 
 ```
-PostgreSQL 单实例（pgvector/pgvector:pg17）
+PostgreSQL 单实例
 ├── schema portal  ← Spring Boot 唯一写入（competition/student/admin/favorite/notification）
-├── schema agent   ← FastAPI 唯一写入（chat_threads/messages/checkpoint/向量）
-└── extension vector（pgvector）
+└── schema agent   ← FastAPI 写入（chat_threads/messages/checkpoint/parent_chunks）
 
+Milvus（etcd + MinIO + standalone）← 赛事语料向量（dense + BM25，内置 rerank）
 Redis：公开列表逻辑过期缓存
 Spring Boot 8080 / FastAPI 8001 / Vue SPA / Nginx
 ```
@@ -175,7 +175,7 @@ Spring Boot 8080 / FastAPI 8001 / Vue SPA / Nginx
 约定：
 
 - 两个 schema 各归各的写入方；agent 查询业务数据走 Spring Boot API，不跨 schema 直读
-- 向量层基于 LangChain `VectorStore` 抽象，默认 `PGVector`；Milvus 作为备选实现保留，将来切换只改配置
+- 向量层基于 Milvus（LangChain `Milvus` VectorStore）：父块存 PostgreSQL、子块存 Milvus，dense + BM25 混合检索后由内置 rerank 重排
 - 部署用 `docker-compose` 一键起；资源目标 2核2G 可运行、4核8G 更舒适
 - 迁移要点：JDBC 驱动与 URL、DDL 方言（IDENTITY / TIMESTAMP / COMMENT ON）、`update_time` 改应用层维护、`LIKE` 改 `ILIKE`
 
@@ -186,7 +186,7 @@ Spring Boot 8080 / FastAPI 8001 / Vue SPA / Nginx
 3. PostgreSQL 单实例双 schema 的边界设计
 4. 定时任务 + 站内信幂等去重
 5. Redis 逻辑过期缓存（防缓存击穿）
-6. pgvector + LangChain 的 RAG 向量检索（抽象层预留 Milvus）
+6. Milvus + LangChain 的 RAG 向量检索（父子块 + 混合检索 + rerank）
 7. Agent 接入（LangGraph 会话 / tool use）
 8. 轻量服务器下的部署与资源调优
 9. 浏览量计数与异步落库（Redis INCR + 批量回写，可选升级）

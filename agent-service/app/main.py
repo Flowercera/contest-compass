@@ -31,6 +31,9 @@ async def create_tables() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中，正在初始化...")
+    # 导入即初始化 Milvus，并注册 parent_chunks 表
+    from app.rag import close_rag
+
     try:
         await check_database()
         await create_tables()
@@ -39,6 +42,7 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         logger.info("应用关闭中...")
+        close_rag()
         await close_portal_database()
         await close_database()
         await close_checkpointer()

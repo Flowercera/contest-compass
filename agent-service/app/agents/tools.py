@@ -36,3 +36,23 @@ async def query_candidate_competitions(
     for item in data:
         item["detail_url"] = f"/detail/{item['id']}"
     return data
+
+
+@tool
+async def retriever_competition_doc(query: str, competition_id: int, k: int = 4):
+    """
+    查询指定赛事的章程、参赛规则、赛制、报名要求、评奖办法等条款资料。当用户询问具体赛事的规则细节时使用。
+
+    Args:
+        query: 需要从赛事资料中查询的问题。
+        competition_id: 赛事 ID，必须取自 query_candidate_competitions 返回的 id。
+        k: 返回的资料块数量，默认 4。
+    """
+    # 延迟导入，避免 Agent 初始化时连接 Milvus
+    from app.rag import retriever
+
+    chunks = await retriever.retrieve(query, k, competition_id)
+    return [
+        f"section_path: {chunk.section_path}\ncontent: {chunk.content}"
+        for chunk in chunks
+    ]
