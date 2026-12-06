@@ -17,7 +17,6 @@ class ParentChunk(Base, CreateAtMixin):
         primary_key=True,
     )
     competition_id: Mapped[int] = mapped_column(BigInteger)
-    competition_title: Mapped[str] = mapped_column(String(300))
     source_file: Mapped[str] = mapped_column(String(200))
     section_path: Mapped[list[str]] = mapped_column(
         ARRAY(Text),

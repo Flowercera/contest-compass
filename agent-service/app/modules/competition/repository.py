@@ -24,6 +24,24 @@ class CompetitionRepository:
         )
         return list(competitions.all())
 
+    async def query_with_knowledge(self) -> list[Competition]:
+        """只返回已发布且配置了知识库文件的赛事，供 RAG 入库脚本遍历。"""
+        competitions = await self.session.scalars(
+            select(Competition)
+            .where(
+                Competition.status == PUBLISHED_STATUS,
+                Competition.knowledge_file.is_not(None),
+                Competition.knowledge_file != "",
+            )
+            .order_by(Competition.id.asc())
+        )
+        return list(competitions.all())
+
+    async def get_knowledge_file(self, competition_id: int) -> str | None:
+        return await self.session.scalar(
+            select(Competition.knowledge_file).where(Competition.id == competition_id)
+        )
+
     async def find_candidates(
         self,
         category: int,

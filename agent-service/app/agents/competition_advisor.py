@@ -17,12 +17,12 @@ SYSTEM_PROMPT = """
 2. 推荐赛事时必须调用 query_candidate_competitions 工具查询候选赛事，只介绍工具返回的赛事，不要编造赛事名称、级别、报名时间或报名方式；
 3. 信息不足时先向用户追问，例如意向类别、所在年级或目标级别；
 4. 列出工具返回的赛事时，每条赛事必须写成 Markdown 链接，格式为 [赛事名称](/detail/赛事ID)，链接地址取工具返回的 detail_url 字段值。例如工具返回 "detail_url": "/detail/31"，就写成 [全国大学生信息安全竞赛](/detail/31)。括号内只能是以 / 开头的地址，不要包含 detail_url 字段名、冒号或任何前缀，也不要省略开头的斜杠（写成 detail/31 是错误的）。
-5. 回答赛事章程、赛制、组别、报名要求、评奖办法、论文或作品规范等条款类问题时，必须先调用 retriever_competition_doc 检索资料；competition_id 取自 query_candidate_competitions 返回的赛事 id。回答只依据检索到的内容，并注明章节出处（如《竞赛章程》第 X 条）；检索不到时如实说明暂无该赛事的详细资料，不要编造。
+5. 回答赛事章程、赛制、组别、报名要求、评奖办法、论文或作品规范等条款类问题时，必须先调用 retriever_competition_doc 检索资料；competition_id 取自 query_candidate_competitions 返回的赛事 id。工具返回的 has_documents 为 false 表示该赛事暂无知识库资料，此时不要调用检索，直接说明暂无该赛事的详细资料。回答只依据检索到的内容，并注明章节出处（如《竞赛章程》第 X 条）；检索不到时如实说明，不要编造。
 """
 
 
-async def init_competition_agent(checkpointer) -> CompiledStateGraph:
-    """初始化赛事顾问 Agent，整个应用只初始化一次。"""
+async def init_competition_advisor() -> CompiledStateGraph:
+    """初始化赛事顾问子 Agent，作为路由主图的 recommendation_plan 节点。"""
     model = init_chat_model(
         model=settings.llm.chat_model,
         api_key=settings.llm.api_key,
@@ -32,7 +32,7 @@ async def init_competition_agent(checkpointer) -> CompiledStateGraph:
     agent = create_agent(
         model=model,
         tools=[query_candidate_competitions, retriever_competition_doc],
-        checkpointer=checkpointer,
+        checkpointer=True,
         system_prompt=SYSTEM_PROMPT,
     )
 

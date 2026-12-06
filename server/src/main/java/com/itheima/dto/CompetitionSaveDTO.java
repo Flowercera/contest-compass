@@ -45,5 +45,8 @@ public class CompetitionSaveDTO {
     /** 仅允许 http/https，为空时前端回退 officialUrl */
     private String signupUrl;
 
+    /** AI 知识库语料文件名，只填文件名（如 cumcm-rules.md），留空表示暂无详细资料 */
+    private String knowledgeFile;
+
     private List<String> tags;
 }

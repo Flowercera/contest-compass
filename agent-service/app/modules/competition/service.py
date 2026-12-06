@@ -31,6 +31,7 @@ def _to_response(competition: Competition) -> CompetitionResponse:
         deadline=competition.deadline,
         official_url=competition.official_url,
         audience=competition.audience,
+        has_documents=bool(competition.knowledge_file),
     )
 
 

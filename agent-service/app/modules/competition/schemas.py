@@ -16,3 +16,4 @@ class CompetitionResponse(BaseSchema):
     deadline: date | None
     official_url: str | None
     audience: str | None
+    has_documents: bool = False

@@ -165,6 +165,15 @@
           <el-input v-model="form.signupMethod" placeholder="请输入报名方式（选填）" maxlength="500" />
         </el-form-item>
 
+        <el-divider content-position="left">AI 知识库</el-divider>
+        <el-form-item label="知识库文件" prop="knowledgeFile">
+          <el-input
+            v-model="form.knowledgeFile"
+            placeholder="如 cumcm-rules.md（agent-service/docs/knowledge 下的文件名，留空表示暂无详细资料）"
+            maxlength="200"
+          />
+        </el-form-item>
+
         <el-divider content-position="left">链接信息</el-divider>
         <el-form-item label="赛事官网" prop="officialUrl">
           <el-input v-model="form.officialUrl" placeholder="https://" maxlength="500" />
@@ -228,7 +237,8 @@ const form = reactive({
   contestEnd: '',
   sourceUrl: '',
   officialUrl: '',
-  signupUrl: ''
+  signupUrl: '',
+  knowledgeFile: ''
 })
 
 function urlValidator(label) {
@@ -241,6 +251,19 @@ function urlValidator(label) {
   }
 }
 
+function knowledgeFileValidator(rule, value, callback) {
+  const trimmed = (value || '').trim()
+  if (!trimmed) {
+    callback()
+    return
+  }
+  if (!/^[^/\\]+\.md$/i.test(trimmed)) {
+    callback(new Error('请填写 .md 文件名，不要包含路径'))
+    return
+  }
+  callback()
+}
+
 const rules = {
   title: [{ required: true, message: '请输入赛事名称', trigger: 'blur' }],
   organizer: [{ required: true, message: '请输入主办单位', trigger: 'blur' }],
@@ -248,7 +271,8 @@ const rules = {
   category: [{ required: true, message: '请选择赛事类别', trigger: 'change' }],
   officialUrl: [{ validator: urlValidator('赛事官网'), trigger: 'blur' }],
   signupUrl: [{ validator: urlValidator('报名入口'), trigger: 'blur' }],
-  sourceUrl: [{ validator: urlValidator('数据来源'), trigger: 'blur' }]
+  sourceUrl: [{ validator: urlValidator('数据来源'), trigger: 'blur' }],
+  knowledgeFile: [{ validator: knowledgeFileValidator, trigger: 'blur' }]
 }
 
 function dateOrNull(value) {
@@ -278,7 +302,8 @@ function buildPayload() {
     contestEnd: dateOrNull(form.contestEnd),
     sourceUrl: form.sourceUrl,
     officialUrl: form.officialUrl,
-    signupUrl: form.signupUrl
+    signupUrl: form.signupUrl,
+    knowledgeFile: form.knowledgeFile
   }
 }
 
@@ -331,6 +356,7 @@ async function fetchDetail() {
     form.sourceUrl = data.sourceUrl || ''
     form.officialUrl = data.officialUrl || ''
     form.signupUrl = data.signupUrl || ''
+    form.knowledgeFile = data.knowledgeFile || ''
   } catch {
     // 错误提示已由拦截器统一处理
   } finally {

@@ -9,12 +9,16 @@ from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
 )
 
+from app.core.config import APP_ROOT
 from app.core.logging import get_logger
 from app.infra.database import AsyncSessionFactory
+from app.modules.competition.models import Competition
 from app.rag.models import ParentChunk
 from app.rag.repository import ParentChunkRepository
 
 logger = get_logger(__name__)
+
+KNOWLEDGE_DIR = APP_ROOT / "docs" / "knowledge"
 
 
 class RAGPipeline:
@@ -40,43 +44,52 @@ class RAGPipeline:
         )
         logger.info("RAG Pipeline 初始化完成")
 
-    async def ingest(self, file_path: Path, metadata: dict) -> None:
-        """把一份已整理的赛事语料 Markdown 写入 Milvus 与 PostgreSQL。"""
-        competition_id = int(metadata["competition_id"])
-        competition_title = str(metadata["competition_title"])
-        source_file = file_path.name
+    async def ingest(self, competition: Competition) -> None:
+        """把赛事在 knowledge_file 中配置的语料写入 Milvus 与 PostgreSQL。"""
+        file_path = self._resolve_file(competition.knowledge_file)
 
-        # 1.剥离 YAML frontmatter，只保留正文
+        # 1.剥离 YAML frontmatter，避免其注释被当成 Markdown 标题
         markdown = frontmatter.load(file_path).content
 
         # 2.切分父块和子块
-        parent_chunks, child_chunks = self._chunk(
-            markdown=markdown,
-            competition_id=competition_id,
-            competition_title=competition_title,
-            source_file=source_file,
-        )
+        parent_chunks, child_chunks = self._chunk(markdown, competition)
 
         # 3.子块存入 Milvus
-        self._save_child_chunks(competition_id, child_chunks)
+        self._save_child_chunks(competition.id, child_chunks)
 
         # 4.父块存入 PostgreSQL
-        await self._save_parent_chunks(competition_id, parent_chunks)
+        await self._save_parent_chunks(competition.id, parent_chunks)
 
         logger.info(
             "语料入库完成",
-            competition_id=competition_id,
-            source_file=source_file,
+            competition_id=competition.id,
+            source_file=competition.knowledge_file,
             parent_count=len(parent_chunks),
             child_count=len(child_chunks),
         )
 
+    def _resolve_file(self, knowledge_file: str | None) -> Path:
+        # 只接受 docs/knowledge 下的纯文件名，挡掉路径穿越
+        if (
+            not knowledge_file
+            or knowledge_file != Path(knowledge_file).name
+            or "\\" in knowledge_file
+        ):
+            raise ValueError(f"非法的知识库文件名: {knowledge_file!r}")
+        if not knowledge_file.lower().endswith(".md"):
+            raise ValueError(f"知识库文件必须是 .md: {knowledge_file}")
+
+        path = (KNOWLEDGE_DIR / knowledge_file).resolve()
+        if KNOWLEDGE_DIR.resolve() not in path.parents:
+            raise ValueError(f"知识库文件不在 {KNOWLEDGE_DIR}: {knowledge_file}")
+        if not path.is_file():
+            raise FileNotFoundError(f"知识库文件不存在: {path}")
+        return path
+
     def _chunk(
         self,
         markdown: str,
-        competition_id: int,
-        competition_title: str,
-        source_file: str,
+        competition: Competition,
     ) -> tuple[list[ParentChunk], list[Document]]:
         sections = self._markdown_splitter.split_text(markdown)
         parent_chunks: list[ParentChunk] = []
@@ -91,9 +104,8 @@ class RAGPipeline:
             section_path = list(section.metadata.values())
             parent = ParentChunk(
                 id=uuid4(),
-                competition_id=competition_id,
-                competition_title=competition_title,
-                source_file=source_file,
+                competition_id=competition.id,
+                source_file=competition.knowledge_file,
                 section_path=section_path,
                 content=content,
             )
@@ -101,10 +113,8 @@ class RAGPipeline:
 
             # 子块通过 parent_id 关联父块
             section.metadata = {
-                "competition_id": competition_id,
+                "competition_id": competition.id,
                 "parent_id": str(parent.id),
-                "competition_title": competition_title,
-                "source_file": source_file,
             }
             children = self._child_splitter.split_documents([section])
 

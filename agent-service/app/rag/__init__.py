@@ -33,4 +33,4 @@ def close_rag() -> None:
     vector_store.client.close()
 
 
-__all__ = ["vector_store", "rag_pipeline", "retriever", "close_rag"]
+__all__ = ["rag_pipeline", "retriever", "close_rag"]

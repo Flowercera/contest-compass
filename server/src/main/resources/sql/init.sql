@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS portal.competition (
     source_url      VARCHAR(500),
     official_url    VARCHAR(500),
     signup_url      VARCHAR(500),
+    knowledge_file  VARCHAR(200),
     tags            JSONB        NOT NULL DEFAULT '[]'::jsonb,
     admin_id        BIGINT       NOT NULL,
     view_count      BIGINT       NOT NULL DEFAULT 0,
@@ -89,6 +90,7 @@ COMMENT ON COLUMN portal.competition.contest_end IS '比赛结束日期';
 COMMENT ON COLUMN portal.competition.source_url IS '数据来源页（采集溯源）';
 COMMENT ON COLUMN portal.competition.official_url IS '赛事官网 / 主页，仅允许 http/https';
 COMMENT ON COLUMN portal.competition.signup_url IS '直接报名入口，仅允许 http/https；为空时回退 official_url';
+COMMENT ON COLUMN portal.competition.knowledge_file IS 'AI 知识库语料文件名（agent-service/docs/knowledge 下），为空表示暂无详细资料';
 COMMENT ON COLUMN portal.competition.tags IS '自由标签数组，JSONB';
 COMMENT ON COLUMN portal.competition.admin_id IS '维护人ID';
 COMMENT ON COLUMN portal.competition.view_count IS '浏览量，默认 0，驱动「最热」排序';

@@ -17,6 +17,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -205,8 +206,8 @@ public class CompetitionServiceImpl implements CompetitionService {
         try {
             RedisData redisData = new RedisData();
             redisData.setData(data);
-            redisData.setExpireTime(LocalDateTime.now().plusMinutes(CACHE_LOGICAL_TTL_MINUTES));
-            redisTemplate.opsForValue().set(key, redisData, Duration.ofHours(CACHE_PHYSICAL_TTL_HOURS));
+            redisData.setExpireTime(LocalDateTime.now().plusMinutes(CACHE_LOGICAL_TTL_MINUTES));// 逻辑过期时间 = 当前时间 + 30 分钟
+            redisTemplate.opsForValue().set(key, redisData, Duration.ofHours(CACHE_PHYSICAL_TTL_HOURS));// 物理过期时间（TTL） = 当前时间 + 24 小时
         } catch (Exception e) {
             log.warn("写入 Redis 缓存失败: {}", e.getMessage());
         }
@@ -285,6 +286,8 @@ public class CompetitionServiceImpl implements CompetitionService {
         competition.setSourceUrl(dto.getSourceUrl());
         competition.setOfficialUrl(validateUrl(dto.getOfficialUrl(), "官网地址"));
         competition.setSignupUrl(validateUrl(dto.getSignupUrl(), "报名地址"));
+        competition.setKnowledgeFile(
+                StringUtils.hasText(dto.getKnowledgeFile()) ? dto.getKnowledgeFile().trim() : null);
         competition.setTags(dto.getTags());
     }
 

@@ -25,3 +25,4 @@ class Competition(PortalBase):
     deadline: Mapped[date | None] = mapped_column(Date)
     official_url: Mapped[str | None] = mapped_column(String(500))
     audience: Mapped[str | None] = mapped_column(String(200))
+    knowledge_file: Mapped[str | None] = mapped_column(String(200))

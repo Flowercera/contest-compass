@@ -42,6 +42,8 @@ public class Competition implements Serializable {
     private String sourceUrl;
     private String officialUrl;
     private String signupUrl;
+    /** AI 知识库语料文件名（agent-service/docs/knowledge 下），为空表示暂无详细资料 */
+    private String knowledgeFile;
     /** 自由标签 */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<String> tags;

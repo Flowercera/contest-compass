@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.agents.competition_advisor import init_competition_agent
+from app.agents.orchestrator import init_competition_agent
 from app.common.models import Base
 from app.core.config import settings
 from app.core.exceptions import ApplicationError

@@ -3,8 +3,12 @@ from datetime import date
 from fastapi.encoders import jsonable_encoder
 from langchain_core.tools import tool
 
+from app.core.logging import get_logger
 from app.infra.portal_database import PortalSessionFactory
+from app.modules.competition.repository import CompetitionRepository
 from app.modules.competition.service import CompetitionService
+
+logger = get_logger(__name__)
 
 
 @tool
@@ -48,6 +52,12 @@ async def retriever_competition_doc(query: str, competition_id: int, k: int = 4)
         competition_id: 赛事 ID，必须取自 query_candidate_competitions 返回的 id。
         k: 返回的资料块数量，默认 4。
     """
+    async with PortalSessionFactory() as session:
+        knowledge_file = await CompetitionRepository(session).get_knowledge_file(competition_id)
+    if not knowledge_file:
+        logger.info("赛事未配置知识库文件，跳过检索", competition_id=competition_id)
+        return []
+
     # 延迟导入，避免 Agent 初始化时连接 Milvus
     from app.rag import retriever
 
