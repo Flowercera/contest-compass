@@ -1,4 +1,5 @@
 from langchain.agents import create_agent
+from langchain.agents.middleware import SummarizationMiddleware
 from langchain.chat_models import init_chat_model
 from langgraph.graph.state import CompiledStateGraph
 
@@ -20,6 +21,11 @@ SYSTEM_PROMPT = """
 5. 回答赛事章程、赛制、组别、报名要求、评奖办法、论文或作品规范等条款类问题时，必须先调用 retriever_competition_doc 检索资料；competition_id 取自 query_candidate_competitions 返回的赛事 id。工具返回的 has_documents 为 false 表示该赛事暂无知识库资料，此时不要调用检索，直接说明暂无该赛事的详细资料。回答只依据检索到的内容，并注明章节出处（如《竞赛章程》第 X 条）；检索不到时如实说明，不要编造。
 """
 
+# 模型上下文窗口为 1M token，按比例触发不现实，改用绝对阈值：
+# 令牌数或消息条数任一超限即把较早的消息压缩成摘要，保留最近 20 条原文。
+SUMMARIZATION_TRIGGER = [("tokens", 32_000), ("messages", 60)]
+SUMMARIZATION_KEEP = ("messages", 20)
+
 
 async def init_competition_advisor() -> CompiledStateGraph:
     """初始化赛事顾问子 Agent，作为路由主图的 recommendation_plan 节点。"""
@@ -34,6 +40,13 @@ async def init_competition_advisor() -> CompiledStateGraph:
         tools=[query_candidate_competitions, retriever_competition_doc],
         checkpointer=True,
         system_prompt=SYSTEM_PROMPT,
+        middleware=[
+            SummarizationMiddleware(
+                model=model,
+                trigger=SUMMARIZATION_TRIGGER,
+                keep=SUMMARIZATION_KEEP,
+            )
+        ],
     )
 
     logger.info("赛事顾问 Agent 初始化完成")

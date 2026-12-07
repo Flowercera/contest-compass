@@ -68,6 +68,9 @@ class ChatThreadService:
 
         messages: list[ChatMessageResponse] = []
         for message in state_snapshot.values.get("messages", []):
+            # 跳过 SummarizationMiddleware 写入的摘要占位消息，它不是用户真实发言
+            if message.additional_kwargs.get("lc_source") == "summarization":
+                continue
             if isinstance(message, HumanMessage):
                 role = "user"
             elif isinstance(message, AIMessage):
