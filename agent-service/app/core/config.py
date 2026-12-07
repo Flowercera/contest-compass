@@ -82,6 +82,13 @@ class PortalDatabaseSettings(EnvSettings):
         ).encoded_string()
 
 
+class AuthSettings(EnvSettings):
+    """学生 JWT 校验设置，密钥须与 Spring 的 jwt.student-secret 一致"""
+
+    jwt_secret: str = Field(alias="JWT_SECRET")
+    leeway_seconds: int = Field(alias="JWT_LEEWAY_SECONDS", default=60)
+
+
 class LLMSettings(EnvSettings):
     """模型相关配置"""
 
@@ -114,6 +121,7 @@ class Settings(BaseSettings):
     app: AppSettings = Field(default_factory=AppSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     portal_db: PortalDatabaseSettings = Field(default_factory=PortalDatabaseSettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     rag: RAGSettings = Field(default_factory=RAGSettings)

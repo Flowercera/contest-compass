@@ -76,7 +76,7 @@ public class StudentAuthServiceImpl implements StudentAuthService {
         user.put("nickname", student.getNickname());
 
         Map<String, Object> result = new HashMap<>();
-        result.put("token", jwtUtils.generateToken(claims));
+        result.put("token", jwtUtils.generateStudentToken(claims));
         result.put("user", user);
         return result;
     }

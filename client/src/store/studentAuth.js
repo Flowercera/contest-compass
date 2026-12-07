@@ -20,6 +20,7 @@ export const useStudentAuth = defineStore('studentAuth', {
   }),
   getters: {
     isLoggedIn: (state) => Boolean(state.session?.token && state.session?.user),
+    token: (state) => state.session?.token ?? null,
     user: (state) => state.session?.user ?? null,
     userId: (state) => state.session?.user?.id ?? null,
     displayName: (state) =>

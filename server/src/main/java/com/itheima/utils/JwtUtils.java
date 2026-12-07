@@ -14,43 +14,71 @@ import java.util.Map;
 @Component
 public class JwtUtils {
 
-    @Value("${jwt.secret}") // 从 application.yml 中读取 jwt.secret（签名密钥）
-    private String secret;
+    // 管理端与学生端使用不同签名密钥，隔离一方泄露后可伪造另一方凭证的风险
+    @Value("${jwt.secret}")
+    private String adminSecret;
 
-    @Value("${jwt.expiration}") // 从application.yml读取 jwt.expiration（过期时间，单位通常是毫秒，项目设置的是24小时）
+    @Value("${jwt.student-secret}")
+    private String studentSecret;
+
+    @Value("${jwt.expiration}")
     private long expiration;
 
-    // 对secret进行编码，生成 JWT 时使用的密钥
-    private SecretKey getKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    private SecretKey adminKey() {
+        return Keys.hmacShaKeyFor(adminSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    //  生成 Token
-    public String generateToken(Map<String, Object> claims) {
-        return Jwts.builder()// 创建一个 JWT 构建器
-                .claims(claims)// 写入自定义载荷（如 userId、username、角色等）
-                .issuedAt(new Date())// 设置签发时间
-                .expiration(new Date(System.currentTimeMillis() + expiration))// 设置过期时间（当前时间 + 过期时间）
-                .signWith(getKey())// 用密钥签名
-                .compact();// 序列化为最终的 JWT 字符串
+    private SecretKey studentKey() {
+        return Keys.hmacShaKeyFor(studentSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    // 解析 Token
-    public Claims parseToken(String token) {
-        return Jwts.parser()// 创建解析器
-                .verifyWith(getKey())// 指定验签密钥（与签名密钥一致）
-                .build()// 构建解析器对象
-                .parseSignedClaims(token)// 解析并校验签名，返回 Jws<Claims>
-                .getPayload();// 提取载荷部分（Claims）
+    public String generateAdminToken(Map<String, Object> claims) {
+        return generateToken(claims, adminKey());
     }
 
-    // 判断 Token 是否过期
-    public boolean isTokenExpired(String token) {
+    public String generateStudentToken(Map<String, Object> claims) {
+        return generateToken(claims, studentKey());
+    }
+
+    private String generateToken(Map<String, Object> claims, SecretKey key) {
+        return Jwts.builder()
+                .claims(claims)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(key)
+                .compact();
+    }
+
+    public Claims parseAdminToken(String token) {
+        return parseToken(token, adminKey());
+    }
+
+    public Claims parseStudentToken(String token) {
+        return parseToken(token, studentKey());
+    }
+
+    private Claims parseToken(String token, SecretKey key) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public boolean isAdminTokenExpired(String token) {
+        return isTokenExpired(token, adminKey());
+    }
+
+    public boolean isStudentTokenExpired(String token) {
+        return isTokenExpired(token, studentKey());
+    }
+
+    private boolean isTokenExpired(String token, SecretKey key) {
         try {
-            parseToken(token);// 尝试解析（解析过程会自动校验过期时间）
-            return false;// 解析成功 => 未过期
+            parseToken(token, key);
+            return false;
         } catch (Exception e) {
-            return true;// 解析失败 => 过期
+            return true;
         }
     }
 }

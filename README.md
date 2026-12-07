@@ -26,7 +26,7 @@
 ```
 浏览器 (Vue SPA, 5173)
 ├── /api/**       → Spring Boot 8080（门户：赛事/账号/收藏/站内信）
-└── /api/v1/**    → FastAPI 8001（AI 顾问，x-user-id 鉴权）
+└── /api/v1/**    → FastAPI 8001（AI 顾问，学生 JWT 鉴权）
 
 PostgreSQL 单实例
 ├── portal schema  ← Spring Boot 写入

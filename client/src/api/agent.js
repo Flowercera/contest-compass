@@ -14,13 +14,13 @@ export class ApiError extends Error {
   }
 }
 
-// x-user-id 的唯一取值点，后续接入真实登录只需替换 store
-function currentUserId() {
-  const userId = useStudentAuth().userId
-  if (userId === null || userId === undefined) {
+// 学生 JWT 的唯一取值点，由 agent-service 验签后取 userId
+function currentToken() {
+  const token = useStudentAuth().token
+  if (!token) {
     throw new ApiError('请先登录', 401)
   }
-  return userId
+  return token
 }
 
 async function request(path, init = {}) {
@@ -28,7 +28,7 @@ async function request(path, init = {}) {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      'x-user-id': String(currentUserId()),
+      Authorization: `Bearer ${currentToken()}`,
       ...init.headers
     }
   })
@@ -84,7 +84,7 @@ export async function streamChat(threadId, input, handlers, signal) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-user-id': String(currentUserId())
+      Authorization: `Bearer ${currentToken()}`
     },
     body: JSON.stringify({ thread_id: threadId, ...input }),
     signal
@@ -183,12 +183,12 @@ function mockThread(thread) {
 }
 
 function mockListThreads() {
-  currentUserId()
+  currentToken()
   return Promise.resolve(mockThreads.map(mockThread))
 }
 
 function mockCreateThread(title) {
-  currentUserId()
+  currentToken()
   const thread = {
     id: `mock-${mockSeq++}`,
     title,
@@ -201,7 +201,7 @@ function mockCreateThread(title) {
 }
 
 function mockGetHistory(threadId) {
-  currentUserId()
+  currentToken()
   return Promise.resolve({
     thread_id: threadId,
     messages: (mockMessages[threadId] ?? []).map((message) => ({ ...message })),
@@ -254,7 +254,7 @@ function chunkText(text) {
 }
 
 async function mockStream(threadId, input, handlers, signal) {
-  currentUserId()
+  currentToken()
   const history = mockMessages[threadId] ?? (mockMessages[threadId] = [])
   const reply = buildMockReply(input)
   const userText = input.decision

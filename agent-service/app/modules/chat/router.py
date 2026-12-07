@@ -1,9 +1,8 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentStudent
 from app.infra.database import get_session
 
 from .schema import ChatRequest
@@ -22,7 +21,7 @@ def get_chat_service(
 @router.post("", response_class=EventSourceResponse)
 async def chat(
     request: ChatRequest,
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatService = Depends(get_chat_service),
 ):
     """流式对话，返回 text/event-stream"""

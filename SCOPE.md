@@ -158,7 +158,7 @@ published(1) / closed(2) --改回草稿--> draft(0)
 | POST | /api/student/login | 公开 |
 | GET/POST/DELETE | /api/student/favorites/** | 学生 |
 | GET/PUT | /api/student/notifications/** | 学生 |
-| * | /api/v1/**（FastAPI agent） | 学生（`x-user-id`） |
+| * | /api/v1/**（FastAPI agent） | 学生（Bearer JWT） |
 
 ## 7. 数据库与部署架构
 

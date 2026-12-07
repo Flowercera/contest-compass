@@ -32,7 +32,7 @@ docker exec -i competition-portal-postgres psql -U postgres -d competition_porta
 
 - 统一响应 `{ code, msg, data }`：**code=1 成功，code=0 失败**。
 - 赛事状态：**0 草稿 / 1 已发布 / 2 已截止**（M1 已落地，公开接口只返回 1/2）。
-- 接口前缀 `/api/admin/**` 需要管理端 Bearer JWT（登录除外），`/api/student/**` 需要学生 Bearer JWT（注册/登录除外），`/api/public/**` 公开。两套 token claim 不同（`adminId` vs `userId + tokenType=student`），不可互相冒用。
+- 接口前缀 `/api/admin/**` 需要管理端 Bearer JWT（登录除外），`/api/student/**` 需要学生 Bearer JWT（注册/登录除外），`/api/public/**` 公开。两套 token claim 不同（`adminId` vs `userId + tokenType=student`），且使用**不同签名密钥**（管理端 `jwt.secret`、学生端 `jwt.student-secret`），不可互相冒用。agent-service 仅持有学生密钥、自行验签，不具备伪造管理端凭证的能力。
 - 学生登录态存 localStorage `studentAuth`，请求走 `api/studentRequest.js`；管理端登录态存 `token`，两者严格隔离。
 - 角色：**目标为站长单人维护**，取消编辑员/审核员双角色（现状仍是 0/1 双角色，改造前以代码为准）。
 - **登录边界**：赛事展示页面（`/`、`/detail/:id`、`/timeline`）完全免登录；工具化功能（收藏/进度/站内信）与 agent（`/assistant`）需要学生登录。不要加全局路由守卫或全局登录拦截。

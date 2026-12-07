@@ -11,7 +11,7 @@
 
 1. **采用 Vue 重写，不做 iframe、不做独立 React 子应用。** 理由：React/Vue 不兼容，UI 无论如何要重写；iframe 有鉴权、路由、移动端高度等隐性成本；双 SPA 维护成本高。
 2. 本次**只做前端迁移**。Spring Boot 转发层、Python agent 后端对接、真实学生登录都留到后续阶段。
-3. 后端将来用 Python（FastAPI）实现，用户身份将使用 `x-user-id` 请求头。
+3. 后端用 Python（FastAPI）实现，用户身份使用学生 JWT（`Authorization: Bearer`），由 agent-service 验签。
 4. 接口契约沿用源项目的 `/api/v1/...` 设计，便于将来直接对接 Python 服务。
 5. 联调阶段采用**假登录**：仿照 hm-insurance 的 `AuthModal.tsx`，预填测试账号、点击即登录、不发请求、session 存 localStorage。真实登录后续再讨论。
 6. **登录是 agent 功能的专属门槛，赛事展示全程免登录。** 只有访问 `/assistant` 或点击"AI 助手"入口时才要求登录；`/`、`/detail/:id`、`/timeline` 以及 `/api/public/**` 一律保持公开，**禁止添加全局路由守卫或全局登录拦截器**。
@@ -48,7 +48,7 @@
 
 ## 4. 接口契约
 
-所有接口前缀 `/api/v1`，身份用 `x-user-id` 请求头，响应 JSON；聊天为 SSE。
+所有接口前缀 `/api/v1`，身份用学生 JWT（`Authorization: Bearer`），响应 JSON；聊天为 SSE。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -114,7 +114,7 @@ client/src/
 - localStorage key 用 `studentAuth`，与管理员的 `token`/`role` **完全隔离**，互不覆盖
 - 入口行为：公开页面不拦截；点击"AI 助手"或访问 `/assistant` 时，未登录则弹登录框
 - 退出登录清空 `studentAuth`
-- agent 请求的 `x-user-id` 统一从 `studentAuth.user.id` 读取，**只在 `api/agent.js` 一处取值**，方便后续替换
+- agent 请求的 `Authorization` 统一从 `studentAuth.token` 读取，**只在 `api/agent.js` 一处取值**，方便后续替换
 
 后续替换点只有三处：登录弹窗的逻辑、Pinia store 的 session 来源、`agent.js` 的请求头来源。
 

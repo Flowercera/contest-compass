@@ -56,13 +56,18 @@ public class TokenFilter implements Filter {
         }
 
         String token = authHeader.substring(7); // 去掉 "Bearer "（正好 7 个字符），拿到纯 token
-        if (jwtUtils.isTokenExpired(token)) {// 调用jwtUtils中的判断token是否过期的方法校验token是否过期
+        boolean expired = studentPath
+                ? jwtUtils.isStudentTokenExpired(token)
+                : jwtUtils.isAdminTokenExpired(token);
+        if (expired) {// 按接口归属选用对应密钥校验，管理端与学生端 token 无法互相解析
             writeUnauthorized(resp, "登录已过期，请重新登录");
             return;
         }
 
         try {
-            var claims = jwtUtils.parseToken(token);// 解析 token，获取载荷部分（Claims）
+            var claims = studentPath
+                    ? jwtUtils.parseStudentToken(token)
+                    : jwtUtils.parseAdminToken(token);// 解析 token，获取载荷部分（Claims）
             if (studentPath) {// 学生接口分支
                 Long userId = claims.get("userId", Long.class);
                 if (!"student".equals(claims.get("tokenType", String.class)) || userId == null) {

@@ -43,7 +43,7 @@ public class AdminServiceImpl implements AdminService {
         claims.put("username", admin.getUsername());
         claims.put("role", admin.getRole());
         claims.put("tokenType", "admin");
-        String token = jwtUtils.generateToken(claims);
+        String token = jwtUtils.generateAdminToken(claims);
 
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);

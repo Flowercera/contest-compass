@@ -1,8 +1,7 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Header, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentStudent
 from app.infra.database import get_session
 
 from .schemas import ChatHistoryResponse, ChatThreadCreate, ChatThreadResponse
@@ -21,7 +20,7 @@ def get_service(
 @router.post("", response_model=ChatThreadResponse)
 async def create_chat_thread(
     request: ChatThreadCreate,
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatThreadService = Depends(get_service),
 ):
     """创建会话"""
@@ -30,7 +29,7 @@ async def create_chat_thread(
 
 @router.get("", response_model=list[ChatThreadResponse])
 async def list_by_user(
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatThreadService = Depends(get_service),
 ):
     """根据用户 ID 查询所有会话"""
@@ -41,7 +40,7 @@ async def list_by_user(
 async def rename(
     thread_id: str,
     request: ChatThreadCreate,
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatThreadService = Depends(get_service),
 ):
     """重命名会话"""
@@ -51,7 +50,7 @@ async def rename(
 @router.delete("/{thread_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_chat_thread(
     thread_id: str,
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatThreadService = Depends(get_service),
 ) -> Response:
     """删除指定会话"""
@@ -62,7 +61,7 @@ async def delete_chat_thread(
 @router.get("/{thread_id}/messages", response_model=ChatHistoryResponse)
 async def get_chat_history(
     thread_id: str,
-    user_id: Annotated[int, Header(alias="x-user-id")],
+    user_id: CurrentStudent,
     service: ChatThreadService = Depends(get_service),
 ):
     """查询当前用户指定会话的历史消息"""
