@@ -1,7 +1,7 @@
 package com.itheima.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.itheima.dto.LoginDTO;
+import com.itheima.dto.StudentLoginDTO;
 import com.itheima.dto.StudentRegisterDTO;
 import com.itheima.exception.BusinessException;
 import com.itheima.mapper.StudentMapper;
@@ -9,6 +9,7 @@ import com.itheima.pojo.Student;
 import com.itheima.service.StudentAuthService;
 import com.itheima.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,53 +27,71 @@ public class StudentAuthServiceImpl implements StudentAuthService {
     @Autowired
     private JwtUtils jwtUtils;
 
+    @Value("${student.register.fixed-code:123456}")
+    private String fixedCode;
+
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
     @Transactional
     public Map<String, Object> register(StudentRegisterDTO dto) {
+        if (!fixedCode.equals(dto.getCode())) {
+            throw new BusinessException("验证码错误");
+        }
+
+        String email = normalizeEmail(dto.getEmail());
         Long exists = studentMapper.selectCount(
-                new LambdaQueryWrapper<Student>().eq(Student::getUsername, dto.getUsername()));
+                new LambdaQueryWrapper<Student>().eq(Student::getEmail, email));
         if (exists > 0) {
-            throw new BusinessException("用户名已存在");
+            throw new BusinessException("邮箱已被注册");
         }
 
         Student student = new Student();
-        student.setUsername(dto.getUsername().trim());
+        student.setEmail(email);
         student.setPassword(passwordEncoder.encode(dto.getPassword()));
         student.setNickname(dto.getNickname().trim());
-        student.setSchool(blankToNull(dto.getSchool()));
-        student.setMajor(blankToNull(dto.getMajor()));
-        student.setGrade(blankToNull(dto.getGrade()));
+        student.setMajor(dto.getMajor().trim());
+        student.setGrade(dto.getGrade().trim());
 
         try {
             studentMapper.insert(student);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException("用户名已存在");
+            throw new BusinessException("邮箱已被注册");
         }
         return buildLoginResult(student);
     }
 
     @Override
-    public Map<String, Object> login(LoginDTO dto) {
+    public Map<String, Object> login(StudentLoginDTO dto) {
         Student student = studentMapper.selectOne(
-                new LambdaQueryWrapper<Student>().eq(Student::getUsername, dto.getUsername()));
+                new LambdaQueryWrapper<Student>().eq(Student::getEmail, normalizeEmail(dto.getEmail())));
         if (student == null || !passwordEncoder.matches(dto.getPassword(), student.getPassword())) {
-            throw new BusinessException("用户名或密码错误");
+            throw new BusinessException("邮箱或密码错误");
         }
         return buildLoginResult(student);
+    }
+
+    @Override
+    public Map<String, Object> sendEmailCode(String email) {
+        Long exists = studentMapper.selectCount(
+                new LambdaQueryWrapper<Student>().eq(Student::getEmail, normalizeEmail(email)));
+        if (exists > 0) {
+            throw new BusinessException("该邮箱已注册");
+        }
+        // 演示模式固定验证码；接入真实邮件后改为发送并返回空
+        return Map.of("mockCode", fixedCode);
     }
 
     private Map<String, Object> buildLoginResult(Student student) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", student.getId());
-        claims.put("username", student.getUsername());
+        claims.put("email", student.getEmail());
         claims.put("nickname", student.getNickname());
         claims.put("tokenType", "student");
 
         Map<String, Object> user = new HashMap<>();
         user.put("id", student.getId());
-        user.put("username", student.getUsername());
+        user.put("email", student.getEmail());
         user.put("nickname", student.getNickname());
 
         Map<String, Object> result = new HashMap<>();
@@ -81,10 +100,7 @@ public class StudentAuthServiceImpl implements StudentAuthService {
         return result;
     }
 
-    private String blankToNull(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
+    private String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase();
     }
 }

@@ -36,3 +36,8 @@ jwt:
   # 学生 token 独立签名密钥：agent-service 只持有此密钥，泄露也无法伪造管理员凭证
   student-secret: ${STUDENT_JWT_SECRET:competition-portal-dev-only-student-secret-key-override-in-production}
   expiration: 86400000
+
+student:
+  register:
+    # 演示模式固定验证码；接入真实邮件后移除
+    fixed-code: ${STUDENT_REGISTER_FIXED_CODE:123456}

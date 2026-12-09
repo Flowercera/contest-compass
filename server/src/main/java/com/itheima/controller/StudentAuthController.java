@@ -1,6 +1,7 @@
 package com.itheima.controller;
 
-import com.itheima.dto.LoginDTO;
+import com.itheima.dto.EmailCodeDTO;
+import com.itheima.dto.StudentLoginDTO;
 import com.itheima.dto.StudentRegisterDTO;
 import com.itheima.pojo.Result;
 import com.itheima.service.StudentAuthService;
@@ -26,7 +27,12 @@ public class StudentAuthController {
     }
 
     @PostMapping("/login")
-    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
+    public Result<Map<String, Object>> login(@Valid @RequestBody StudentLoginDTO dto) {
         return Result.success(studentAuthService.login(dto));
+    }
+
+    @PostMapping("/email-code")
+    public Result<Map<String, Object>> sendEmailCode(@Valid @RequestBody EmailCodeDTO dto) {
+        return Result.success(studentAuthService.sendEmailCode(dto.getEmail()));
     }
 }

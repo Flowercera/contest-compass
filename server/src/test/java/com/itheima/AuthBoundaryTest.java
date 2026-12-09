@@ -36,14 +36,15 @@ class AuthBoundaryTest {
     @Autowired
     private AdminMapper adminMapper;
 
-    private String uniqueStudentName() {
-        return "stu_" + UUID.randomUUID().toString().substring(0, 8);
+    private String uniqueStudentEmail() {
+        return "stu_" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
     }
 
-    private String register(String username) throws Exception {
+    private String register(String email) throws Exception {
         String body = """
-                {"username":"%s","password":"password123","nickname":"测试学生"}
-                """.formatted(username);
+                {"email":"%s","code":"123456","password":"password123","nickname":"测试学生",
+                 "major":"计算机科学与技术","grade":"大二"}
+                """.formatted(email);
         MvcResult result = mockMvc.perform(post("/api/student/register")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
@@ -79,12 +80,12 @@ class AuthBoundaryTest {
 
     @Test
     void student_can_register_and_login() throws Exception {
-        String username = uniqueStudentName();
-        register(username);
+        String email = uniqueStudentEmail();
+        register(email);
 
         String body = """
-                {"username":"%s","password":"password123"}
-                """.formatted(username);
+                {"email":"%s","password":"password123"}
+                """.formatted(email);
         mockMvc.perform(post("/api/student/login")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
@@ -93,8 +94,58 @@ class AuthBoundaryTest {
     }
 
     @Test
+    void wrong_code_rejected() throws Exception {
+        String body = """
+                {"email":"%s","code":"000000","password":"password123","nickname":"测试学生",
+                 "major":"计算机科学与技术","grade":"大二"}
+                """.formatted(uniqueStudentEmail());
+        mockMvc.perform(post("/api/student/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @Test
+    void duplicate_email_rejected() throws Exception {
+        String email = uniqueStudentEmail();
+        register(email);
+        String body = """
+                {"email":"%s","code":"123456","password":"password123","nickname":"测试学生",
+                 "major":"计算机科学与技术","grade":"大二"}
+                """.formatted(email);
+        mockMvc.perform(post("/api/student/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @Test
+    void missing_major_rejected() throws Exception {
+        String body = """
+                {"email":"%s","code":"123456","password":"password123","nickname":"测试学生",
+                 "major":"","grade":"大二"}
+                """.formatted(uniqueStudentEmail());
+        mockMvc.perform(post("/api/student/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @Test
+    void email_code_returns_mock_for_new_email() throws Exception {
+        String body = """
+                {"email":"%s"}
+                """.formatted(uniqueStudentEmail());
+        mockMvc.perform(post("/api/student/email-code")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(1))
+                .andExpect(jsonPath("$.data.mockCode").value("123456"));
+    }
+
+    @Test
     void student_token_cannot_call_admin_api() throws Exception {
-        String token = register(uniqueStudentName());
+        String token = register(uniqueStudentEmail());
 
         mockMvc.perform(get("/api/admin/competitions")
                         .header("Authorization", "Bearer " + token))

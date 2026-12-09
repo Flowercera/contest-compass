@@ -44,8 +44,9 @@ public class TokenFilter implements Filter {
 
         if (path.equals("/api/admin/login")
                 || path.equals("/api/student/register")
-                || path.equals("/api/student/login")) {
-            chain.doFilter(request, response);// 登录、注册不需要 token，直接放行
+                || path.equals("/api/student/login")
+                || path.equals("/api/student/email-code")) {
+            chain.doFilter(request, response);// 登录、注册、发码不需要 token，直接放行
             return;
         }
 
