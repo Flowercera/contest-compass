@@ -120,6 +120,6 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- 演示学生账号（密码：student123）
 -- ---------------------------------------------------------------------------
-INSERT INTO portal.student (username, password, nickname)
-VALUES ('student', '$2a$10$ivBKi9KNWHZpyzgIqgNzV.b3nsg3F5zBo6WBVLpRIyr.PFp5rorcq', '测试学生')
-ON CONFLICT (username) DO NOTHING;
+INSERT INTO portal.student (email, password, nickname, major, grade)
+VALUES ('student@example.com', '$2a$10$ivBKi9KNWHZpyzgIqgNzV.b3nsg3F5zBo6WBVLpRIyr.PFp5rorcq', '测试学生', '计算机科学与技术', '大二')
+ON CONFLICT (email) DO NOTHING;
