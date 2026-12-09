@@ -2,6 +2,8 @@
 -- 用法：docker exec -i competition-portal-postgres psql -U postgres -d competition_portal < migrate_m3_m4_student.sql
 -- 幂等：可重复执行。
 
+-- 注意：已存在旧结构（username/school）的库请先执行 migrate_email_login.sql，再执行本文件；
+-- 本文件适合空库初始化，CREATE TABLE IF NOT EXISTS 不会为旧表补列。
 -- ---------------------------------------------------------------------------
 -- 学生
 -- ---------------------------------------------------------------------------
@@ -21,8 +23,8 @@ COMMENT ON COLUMN portal.student.id IS '学生ID';
 COMMENT ON COLUMN portal.student.email IS '登录邮箱（唯一）';
 COMMENT ON COLUMN portal.student.password IS '密码（BCrypt 哈希）';
 COMMENT ON COLUMN portal.student.nickname IS '昵称（展示名）';
-COMMENT ON COLUMN portal.student.major IS '专业（必填）';
-COMMENT ON COLUMN portal.student.grade IS '年级（必填）';
+COMMENT ON COLUMN portal.student.major IS '专业（注册必填，应用层校验）';
+COMMENT ON COLUMN portal.student.grade IS '年级（注册必填，应用层校验）';
 COMMENT ON COLUMN portal.student.create_time IS '创建时间';
 COMMENT ON COLUMN portal.student.update_time IS '更新时间（应用层维护）';
 
