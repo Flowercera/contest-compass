@@ -23,6 +23,11 @@ server/uploads/
 # Local secrets
 application-local.yml
 
+# 本地发布配置与打包产物
+deploy/.env.publish
+deploy/.images/
+client/dist.tar.gz
+
 # 临时抓取数据
 crawl_tmp/
 

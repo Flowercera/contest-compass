@@ -1,4 +1,6 @@
-# 生产部署（香港 2C4G / Docker Compose / Milvus Lite）
+# 生产部署（香港 2C2G / Docker Compose / Milvus Lite）
+
+采用**本地构建、服务器只运行**的方式：前端与 server/agent 镜像都在本地构建后上传，服务器不装 Node/Maven，也不在机内 `docker build`，从而让 2C2G 机器避开构建时的内存峰值。
 
 ## 组成
 
@@ -17,7 +19,7 @@ sudo apt update && sudo apt install -y git curl certbot
 # 安装 Docker 与 compose 插件（官方脚本）
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker "$USER"   # 重新登录生效
-# 2G swap（2C4G 建议）
+# 2G swap（2C2G 建议，作为内存兜底；服务器不承担构建）
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
 sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
@@ -25,14 +27,14 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 sudo ufw allow 22,80,443/tcp && sudo ufw enable
 ```
 
-安装 Node 20+（用于构建前端），例如使用 NodeSource 或 nvm。
+服务器**无需安装 Node 与 Maven**，构建全部在本地完成。
 
 ## 首次上线
 
 ```bash
-sudo mkdir -p /opt && cd /opt
-git clone <仓库地址> competition-portal
-cd competition-portal
+sudo mkdir -p /opt/competition-portal && sudo chown "$USER:$USER" /opt/competition-portal
+git clone <仓库地址> /opt/competition-portal
+cd /opt/competition-portal
 cp deploy/.env.example deploy/.env.prod
 chmod 600 deploy/.env.prod
 # 编辑 .env.prod：域名、邮箱、数据库密码、两套 JWT 密钥、AI key
@@ -43,19 +45,47 @@ bash deploy/deploy.sh init-http          # 渲染 80 配置，启动 PG/Redis
 #   docker exec competition-portal-postgres pg_dump -U postgres -Fc -d competition_portal > portal.dump
 #   scp portal.dump user@server:/opt/competition-portal/
 bash deploy/deploy.sh restore portal.dump
-bash deploy/deploy.sh up                 # 构建前端与镜像，启动全部服务
+```
+
+切回**本地**构建并上传产物（详见下一节）：
+
+```bash
+cp deploy/.env.publish.example deploy/.env.publish   # 填服务器 IP/用户
+bash deploy/publish.sh all                           # 构建前端与镜像并上传
+```
+
+再回服务器启动服务：
+
+```bash
+bash deploy/deploy.sh up                 # 用已上传的镜像启动全部服务
 bash deploy/deploy.sh ingest             # 按 knowledge_file 重建 RAG
 bash deploy/deploy.sh https              # 签发证书并切换 443
 ```
 
 `deploy.sh https` 依赖宿主机已安装 `certbot`，且域名 A 记录已指向本机、80 端口可达。
 
-## 日常更新
+## 本地发布（publish.sh）
+
+在本地仓库执行，`deploy/.env.publish` 保存服务器地址（已在 `.gitignore`，不要提交）：
 
 ```bash
-cd /opt/competition-portal
-bash deploy/deploy.sh update
+bash deploy/publish.sh frontend   # 构建前端并上传 client/dist（nginx 直接读磁盘，无需重启）
+bash deploy/publish.sh images     # 构建 server/agent 镜像，save 后上传并 docker load
+bash deploy/publish.sh all        # 两者都做
 ```
+
+- 镜像按 `linux/amd64` 构建，与香港 x86_64 服务器一致，无跨架构问题。
+- agent 镜像体积较大（数百 MB），上传耗时取决于本地上行带宽。
+- 服务器需能免密或通过 `SSH_KEY` 登录；用户在 `docker` 组中（`docker load` 无需 sudo）。
+
+## 日常更新
+
+| 改动内容 | 本地操作 | 服务器操作 |
+|---|---|---|
+| 前端代码 | `publish.sh frontend` | 无需操作 |
+| 后端 / agent 代码 | `publish.sh images` | `deploy.sh restart-app` |
+| compose / nginx / 配置 | 提交并推送 | `deploy.sh update` |
+| 知识库文档或 `knowledge_file` | 提交文档并推送 | `deploy.sh ingest` |
 
 修改了知识库文档或赛事 `knowledge_file` 后：
 

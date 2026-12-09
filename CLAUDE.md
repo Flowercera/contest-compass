@@ -25,12 +25,14 @@ cd agent-service && uv run python scripts/ingest_rag.py           # 按赛事表
 cd agent-service && uv run python -m app.main                     # 启动 agent-service（8001）
 docker exec -i competition-portal-postgres psql -U postgres -d competition_portal < server/src/main/resources/sql/seed.sql   # 可选测试数据
 
-# 生产部署（香港 2C4G，详见 deploy/README.md）
+# 生产部署（香港 2C2G，本地构建上传，详见 deploy/README.md）
+bash deploy/publish.sh all              # 本地：构建前端与镜像并上传（服务器不在机内构建）
 bash deploy/deploy.sh init-http         # 首次：渲染 80 配置并启动 PG/Redis
-bash deploy/deploy.sh up                # 构建前端与镜像，启动全部服务
+bash deploy/deploy.sh up                # 用已上传的镜像启动全部服务
+bash deploy/deploy.sh restart-app       # 应用镜像更新后重建 server/agent
 bash deploy/deploy.sh ingest            # 重建 RAG（会短暂停止 agent-service）
 bash deploy/deploy.sh https             # 申请证书并切换 HTTPS
-bash deploy/deploy.sh update            # 日常：git pull + 构建 + 更新
+bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 ```
 
 默认账号：`admin/admin123`（站长）；演示学生 `student/student123`（`seed.sql` 写入，BCrypt）。
@@ -54,3 +56,4 @@ bash deploy/deploy.sh update            # 日常：git pull + 构建 + 更新
 - 后端 Redis 连接与 CORS 走环境变量（`REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`、`CORS_ORIGINS`）；agent 的 CORS 同样读 `CORS_ORIGINS`。
 - 生产前端构建必须确保 `client/.env.production` 的 `VITE_AGENT_MOCK=false`，否则 AI 助手走 mock。
 - 生产数据库首次由本地 `pg_dump` 恢复，不执行 `init.sql`；`deploy/initdb/01-create-agent-db.sql` 只负责创建 `competition_agent` 库。
+- **生产构建在本地**：2C2G 服务器不执行 `docker build` / `npm run build`。前端与 `competition-portal-server:latest`、`competition-portal-agent-service:latest` 镜像由本地 `deploy/publish.sh` 构建并上传，`deploy/docker-compose.prod.yml` 只引用镜像、不再含 `build`。

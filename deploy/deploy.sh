@@ -50,9 +50,13 @@ wait_postgres() {
   exit 1
 }
 
-build_client() {
-  ( cd "$ROOT/client" && npm ci && npm run build )
-  echo "前端已构建到 client/dist"
+require_images() {
+  for img in competition-portal-server:latest competition-portal-agent-service:latest; do
+    if ! docker image inspect "$img" >/dev/null 2>&1; then
+      echo "缺少本地镜像 ${img}，请先在本地执行 bash deploy/publish.sh images"
+      exit 1
+    fi
+  done
 }
 
 case "${1:-}" in
@@ -74,9 +78,15 @@ case "${1:-}" in
     ;;
   up)
     load_env
+    require_images
     [ -f "$ROOT/deploy/nginx/active.conf" ] || render_nginx http
-    build_client
-    "${COMPOSE[@]}" up -d --build
+    "${COMPOSE[@]}" up -d
+    "${COMPOSE[@]}" ps
+    ;;
+  restart-app)
+    load_env
+    require_images
+    "${COMPOSE[@]}" up -d --force-recreate server agent-service
     "${COMPOSE[@]}" ps
     ;;
   ingest)
@@ -97,8 +107,7 @@ case "${1:-}" in
   update)
     load_env
     git -C "$ROOT" pull --ff-only
-    build_client
-    "${COMPOSE[@]}" up -d --build
+    "${COMPOSE[@]}" up -d
     "${COMPOSE[@]}" ps
     ;;
   *)
@@ -107,10 +116,11 @@ case "${1:-}" in
 
   init-http   渲染 80 配置并启动 postgres/redis（首次上线第一步）
   restore     恢复门户库：deploy.sh restore portal.dump
-  up          构建前端与镜像，启动全部服务
+  up          启动全部服务（镜像需已由本地 publish.sh 上传）
+  restart-app 应用镜像更新后重建 server/agent（本地 publish.sh images 之后）
   ingest      重建 RAG 知识库（会短暂停止 agent-service）
   https       申请 Let's Encrypt 证书并切换到 HTTPS
-  update      拉代码、构建前端、更新服务
+  update      拉取配置变更并重启服务（应用更新走本地 publish.sh + restart-app）
 EOF
     ;;
 esac

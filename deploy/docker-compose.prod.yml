@@ -39,8 +39,7 @@ services:
     logging: *logging
 
   server:
-    build:
-      context: ../server
+    image: competition-portal-server:latest
     environment:
       TZ: Asia/Shanghai
       DB_HOST: postgres
@@ -71,8 +70,7 @@ services:
     logging: *logging
 
   agent-service:
-    build:
-      context: ../agent-service
+    image: competition-portal-agent-service:latest
     environment:
       TZ: Asia/Shanghai
       APP_NAME: 赛事顾问
