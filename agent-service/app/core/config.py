@@ -107,6 +107,9 @@ class LoggingSettings(EnvSettings):
 class RAGSettings(EnvSettings):
     """RAG 向量库相关配置"""
 
+    # 生产可用本地文件路径（Milvus Lite），如 /data/milvus_lite.db；为空时回退到 host/port。
+    # 不要用 MILVUS_URI：pymilvus 会读取该环境变量并只接受 http(s) 地址。
+    milvus_uri: str | None = Field(alias="MILVUS_CONN_URI", default=None)
     milvus_host: str = Field(alias="MILVUS_HOST", default="127.0.0.1")
     milvus_port: int = Field(alias="MILVUS_PORT", default=19530)
     collection_name: str = Field(alias="MILVUS_COLLECTION", default="competition_materials")
@@ -114,7 +117,22 @@ class RAGSettings(EnvSettings):
     @computed_field
     @property
     def milvus_url(self) -> str:
+        if self.milvus_uri:
+            return self.milvus_uri
         return f"http://{self.milvus_host}:{self.milvus_port}"
+
+
+class CORSSettings(EnvSettings):
+    """跨域来源，逗号分隔"""
+
+    origins_raw: str = Field(
+        alias="CORS_ORIGINS",
+        default="http://localhost:5173,http://127.0.0.1:5173",
+    )
+
+    @property
+    def origins(self) -> list[str]:
+        return [origin.strip() for origin in self.origins_raw.split(",") if origin.strip()]
 
 
 class Settings(BaseSettings):
@@ -125,6 +143,7 @@ class Settings(BaseSettings):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     rag: RAGSettings = Field(default_factory=RAGSettings)
+    cors: CORSSettings = Field(default_factory=CORSSettings)
 
 
 settings = Settings()

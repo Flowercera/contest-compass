@@ -4,7 +4,7 @@
 
 详细架构、接口、缓存策略、已知问题见 `DEVELOPMENT.md`；需求背景见 `PROJECT_SPEC.md`。
 
-**进行中的任务**：按 `SCOPE.md` 执行重构。**M1（查看功能）、M2（站长后台）、M3（学生账号）、M4（工具化）已完成**。M3/M4：学生 BCrypt 注册登录、独立 JWT 与学生登录态；收藏、站内信截止提醒（每日 08:00，提前 3 天，`dedup_key` 幂等）；`/my` 页面按 Tab 汇总两块功能。参赛进度功能已按需求砍掉，未保留。下一阶段 **M5 Agent**，开始前先读 `AGENT_MIGRATION.md`。
+**进行中的任务**：按 `SCOPE.md` 执行重构。**M1（查看功能）、M2（站长后台）、M3（学生账号）、M4（工具化）已完成**。M3/M4：学生 BCrypt 注册登录、独立 JWT 与学生登录态；收藏、站内信截止提醒（每日 08:00，提前 3 天，`dedup_key` 幂等）；`/my` 页面按 Tab 汇总两块功能。参赛进度功能已按需求砍掉，未保留。**M5 Agent 已完成联调**（含学生 JWT 验签、Milvus RAG）；当前进行 **M6 上线部署**，方案与步骤见 `deploy/README.md`。
 
 ## 技术栈
 
@@ -24,6 +24,13 @@ cd agent-service && docker compose up -d etcd minio milvus attu   # 启动 Milvu
 cd agent-service && uv run python scripts/ingest_rag.py           # 按赛事表 knowledge_file 入库（Milvus + parent_chunks）
 cd agent-service && uv run python -m app.main                     # 启动 agent-service（8001）
 docker exec -i competition-portal-postgres psql -U postgres -d competition_portal < server/src/main/resources/sql/seed.sql   # 可选测试数据
+
+# 生产部署（香港 2C4G，详见 deploy/README.md）
+bash deploy/deploy.sh init-http         # 首次：渲染 80 配置并启动 PG/Redis
+bash deploy/deploy.sh up                # 构建前端与镜像，启动全部服务
+bash deploy/deploy.sh ingest            # 重建 RAG（会短暂停止 agent-service）
+bash deploy/deploy.sh https             # 申请证书并切换 HTTPS
+bash deploy/deploy.sh update            # 日常：git pull + 构建 + 更新
 ```
 
 默认账号：`admin/admin123`（站长）；演示学生 `student/student123`（`seed.sql` 写入，BCrypt）。
@@ -34,11 +41,16 @@ docker exec -i competition-portal-postgres psql -U postgres -d competition_porta
 - 赛事状态：**0 草稿 / 1 已发布 / 2 已截止**（M1 已落地，公开接口只返回 1/2）。
 - 接口前缀 `/api/admin/**` 需要管理端 Bearer JWT（登录除外），`/api/student/**` 需要学生 Bearer JWT（注册/登录除外），`/api/public/**` 公开。两套 token claim 不同（`adminId` vs `userId + tokenType=student`），且使用**不同签名密钥**（管理端 `jwt.secret`、学生端 `jwt.student-secret`），不可互相冒用。agent-service 仅持有学生密钥、自行验签，不具备伪造管理端凭证的能力。
 - 学生登录态存 localStorage `studentAuth`，请求走 `api/studentRequest.js`；管理端登录态存 `token`，两者严格隔离。
-- 角色：**目标为站长单人维护**，取消编辑员/审核员双角色（现状仍是 0/1 双角色，改造前以代码为准）。
+- 角色：**站长单人维护**，已取消编辑员/审核员双角色；`admin.role` 字段保留但不再参与鉴权与前端展示。
 - **登录边界**：赛事展示页面（`/`、`/detail/:id`、`/timeline`）完全免登录；工具化功能（收藏/进度/站内信）与 agent（`/assistant`）需要学生登录。不要加全局路由守卫或全局登录拦截。
 - 修改状态机需同步：`state-machine.mmd`、`CompetitionServiceImpl`、前端 `src/utils/contest.js` 和 `CompetitionList.vue`。
 - 赛事知识库：`competition.knowledge_file` 由站长在后台填写，只存 `agent-service/docs/knowledge` 下的 `.md` 文件名；agent 的 RAG 入库按该字段遍历已发布赛事，为空表示暂无详细资料。
 - 外链（`official_url` / `signup_url`）只允许 `http/https`，前端 `target="_blank"` 必须带 `rel="noopener noreferrer"`。
 - `application-local.yml` 含真实密钥，已被 gitignore，**不要提交也不要复制内容到其他文件**。
-- 管理员密码仍是 MD5，属已知技术债，不要在不被要求时顺带重构；`student` 表已用 BCrypt（`spring-security-crypto`，未引入完整 Spring Security）。
+- 管理员与学生密码均使用 BCrypt（`spring-security-crypto`，未引入完整 Spring Security）；历史 MD5 管理员密码在首次登录成功后自动升级为 BCrypt。
 - 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql` 等），`init.sql` 只在空卷首次执行。
+- 生产拓扑在 `deploy/docker-compose.prod.yml`：Nginx（唯一暴露 80/443）+ server + agent-service + PostgreSQL（`competition_portal` 与 `competition_agent` 两库）+ Redis。不要部署 etcd/minio/milvus standalone。
+- 生产向量库为 **Milvus Lite**：agent 通过 `MILVUS_CONN_URI=/data/milvus_lite.db` 使用本地文件（不要用 `MILVUS_URI`，pymilvus 会占用该变量）。BM25 分词器用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
+- 后端 Redis 连接与 CORS 走环境变量（`REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`、`CORS_ORIGINS`）；agent 的 CORS 同样读 `CORS_ORIGINS`。
+- 生产前端构建必须确保 `client/.env.production` 的 `VITE_AGENT_MOCK=false`，否则 AI 助手走 mock。
+- 生产数据库首次由本地 `pg_dump` 恢复，不执行 `init.sql`；`deploy/initdb/01-create-agent-db.sql` 只负责创建 `competition_agent` 库。

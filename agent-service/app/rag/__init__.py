@@ -15,8 +15,17 @@ embeddings = DashScopeEmbeddings(
 vector_store = Milvus(
     embedding_function=embeddings,
     collection_name=settings.rag.collection_name,
-    builtin_function=BM25BuiltInFunction(analyzer_params={"type": "chinese"}),
+    builtin_function=BM25BuiltInFunction(analyzer_params={"type": "jieba"}),
     vector_field=["dense", "sparse"],
+    # Lite 要求 BM25 字段显式使用 SPARSE_INVERTED_INDEX（默认 AUTOINDEX 会被拒绝）
+    index_params=[
+        {"metric_type": "L2", "index_type": "AUTOINDEX", "params": {}},
+        {"metric_type": "BM25", "index_type": "SPARSE_INVERTED_INDEX", "params": {"drop_ratio_build": 0}},
+    ],
+    search_params=[
+        {"metric_type": "L2", "params": {}},
+        {"metric_type": "BM25", "params": {"drop_ratio_build": 0}},
+    ],
     connection_args={"uri": settings.rag.milvus_url},
     auto_id=True,
 )

@@ -11,9 +11,14 @@ spring:
 
   data:
     redis:
-      host: localhost
-      port: 6379
-      password:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+app:
+  cors:
+    # 逗号分隔的允许来源；生产设为域名，同源部署时可留空收紧
+    allowed-origins: ${CORS_ORIGINS:*}
 
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
