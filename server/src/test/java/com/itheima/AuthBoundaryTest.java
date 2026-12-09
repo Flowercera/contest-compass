@@ -1,8 +1,10 @@
 package com.itheima;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.itheima.dto.StudentLoginDTO;
 import com.itheima.mapper.AdminMapper;
 import com.itheima.pojo.Admin;
+import com.itheima.service.StudentAuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,8 +16,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -35,6 +39,9 @@ class AuthBoundaryTest {
 
     @Autowired
     private AdminMapper adminMapper;
+
+    @Autowired
+    private StudentAuthService studentAuthService;
 
     private String uniqueStudentEmail() {
         return "stu_" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
@@ -102,7 +109,8 @@ class AuthBoundaryTest {
         mockMvc.perform(post("/api/student/register")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.msg").value("验证码错误"));
     }
 
     @Test
@@ -116,7 +124,8 @@ class AuthBoundaryTest {
         mockMvc.perform(post("/api/student/register")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.msg").value("邮箱已被注册"));
     }
 
     @Test
@@ -128,7 +137,8 @@ class AuthBoundaryTest {
         mockMvc.perform(post("/api/student/register")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.msg").value("专业不能为空"));
     }
 
     @Test
@@ -141,6 +151,59 @@ class AuthBoundaryTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(1))
                 .andExpect(jsonPath("$.data.mockCode").value("123456"));
+    }
+
+    @Test
+    void email_normalized_for_login() throws Exception {
+        String email = "norm_" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        register(email);
+
+        // 大写邮箱可通过 DTO @Email 校验，由 service 统一转小写后匹配已注册账号
+        String body = """
+                {"email":"%s","password":"password123"}
+                """.formatted(email.toUpperCase());
+        mockMvc.perform(post("/api/student/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(1))
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+
+        // 首尾空格会在进入 service 前被 DTO 的 @Email 校验拦截（DTO 不在本次修改范围），
+        // 因此直接调用 service 验证 normalizeEmail 的 trim 行为
+        StudentLoginDTO dto = new StudentLoginDTO();
+        dto.setEmail("  " + email.toUpperCase() + "  ");
+        dto.setPassword("password123");
+        Map<String, Object> result = studentAuthService.login(dto);
+        assertNotNull(result.get("token"));
+    }
+
+    @Test
+    void duplicate_email_case_insensitive_rejected() throws Exception {
+        String email = uniqueStudentEmail();
+        register(email);
+        String body = """
+                {"email":"%s","code":"123456","password":"password123","nickname":"测试学生",
+                 "major":"计算机科学与技术","grade":"大二"}
+                """.formatted(email.toUpperCase());
+        mockMvc.perform(post("/api/student/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.msg").value("邮箱已被注册"));
+    }
+
+    @Test
+    void email_code_rejected_for_registered_email() throws Exception {
+        String email = uniqueStudentEmail();
+        register(email);
+        String body = """
+                {"email":"%s"}
+                """.formatted(email);
+        mockMvc.perform(post("/api/student/email-code")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.msg").value("该邮箱已注册"));
     }
 
     @Test

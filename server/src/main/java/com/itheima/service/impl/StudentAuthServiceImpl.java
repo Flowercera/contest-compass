@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -35,7 +36,7 @@ public class StudentAuthServiceImpl implements StudentAuthService {
     @Override
     @Transactional
     public Map<String, Object> register(StudentRegisterDTO dto) {
-        if (!fixedCode.equals(dto.getCode())) {
+        if (!fixedCode.equals(dto.getCode() == null ? null : dto.getCode().trim())) {
             throw new BusinessException("验证码错误");
         }
 
@@ -101,6 +102,6 @@ public class StudentAuthServiceImpl implements StudentAuthService {
     }
 
     private String normalizeEmail(String email) {
-        return email == null ? null : email.trim().toLowerCase();
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 }

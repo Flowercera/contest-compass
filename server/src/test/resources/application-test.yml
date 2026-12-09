@@ -19,3 +19,7 @@ jwt:
   secret: test-admin-secret-key-for-tests-only-0123456789abcdef
   student-secret: test-student-secret-key-for-tests-only-0123456789abcdef
   expiration: 86400000
+
+student:
+  register:
+    fixed-code: "123456"
