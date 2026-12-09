@@ -165,11 +165,11 @@ flowchart TB
 
 | 表 | 字段 | 说明 |
 |---|---|---|
-| `student` | `id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / create_time / update_time` | 注册必填邮箱、验证码、密码、昵称、专业、年级 |
+| `student` | `id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / create_time / update_time` | 注册必填邮箱、密码、昵称、专业、年级；验证码仅请求校验，不入库 |
 | `user_favorite` | `id / user_id / competition_id / create_time` | 唯一约束 `(user_id, competition_id)`，随学生/赛事级联删除 |
 | `notification` | `id / user_id / competition_id / title / content / type / is_read / dedup_key / create_time` | `dedup_key` 唯一，值为 `u{userId}:c{competitionId}:d{date}:t{type}` |
 
-迁移脚本：`server/src/main/resources/sql/migrate_m3_m4_student.sql`（幂等，已初始化过的库需手工执行）。
+迁移脚本：`server/src/main/resources/sql/migrate_m3_m4_student.sql`（建表）、`migrate_email_login.sql`（将 `username` 改为 `email` 并删除 `school`）；均幂等，已初始化过的库需手工执行。
 
 ## 7. 赛事状态机
 
@@ -235,7 +235,7 @@ stateDiagram-v2
 
 分页默认 `page=1&pageSize=12`。`sortByDeadline` 只接受 `ASC`/`DESC`（服务端白名单校验后拼接进 SQL）。
 
-学生接口（M3/M4，均需学生 Bearer token）：
+学生接口（M3/M4）：`register`、`login`、`email-code` 公开，其余需学生 Bearer token。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|

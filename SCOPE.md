@@ -111,7 +111,7 @@
 
 ### 4.3 student（学生，新增）
 
-`id / email / password(BCrypt) / nickname / major / grade / create_time / update_time`
+`id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / create_time / update_time`
 
 ### 4.4 user_favorite（收藏，新增）
 
@@ -156,6 +156,7 @@ published(1) / closed(2) --改回草稿--> draft(0)
 | POST | /api/admin/upload | 站长 |
 | POST | /api/student/register | 公开 |
 | POST | /api/student/login | 公开 |
+| POST | /api/student/email-code | 公开 |
 | GET/POST/DELETE | /api/student/favorites/** | 学生 |
 | GET/PUT | /api/student/notifications/** | 学生 |
 | * | /api/v1/**（FastAPI agent） | 学生（Bearer JWT） |

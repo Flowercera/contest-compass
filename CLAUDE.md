@@ -35,7 +35,7 @@ bash deploy/deploy.sh https             # 申请证书并切换 HTTPS
 bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 ```
 
-默认账号：`admin/admin123`（站长）；演示学生 `student@example.com / student123`（`seed.sql` 写入，BCrypt）。
+默认账号：`admin/admin123`（站长）；演示学生 `student@example.com`（密码 `student123`，`seed.sql` 写入，BCrypt）。
 
 ## 关键约定
 

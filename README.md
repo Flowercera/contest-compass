@@ -83,10 +83,11 @@ uv run uvicorn app.main:app --port 8001
 | 角色 | 账号 | 密码 |
 |---|---|---|
 | 站长 | `admin` | `admin123` |
-| 演示学生 | `student` | `student123` |
+| 演示学生 | `student@example.com` | `student123` |
 
 > `init.sql` 只在空数据卷首次启动时执行；已初始化的数据库需手动执行
-> `server/src/main/resources/sql/migrate_m3_m4_student.sql`。
+> `server/src/main/resources/sql/migrate_m3_m4_student.sql`；学生账号由用户名改为邮箱的旧库还需执行
+> `server/src/main/resources/sql/migrate_email_login.sql`。
 
 ## 说明
 
