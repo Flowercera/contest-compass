@@ -21,7 +21,12 @@ class ChatService:
             raise ChatThreadNotFound()
 
         _input = {"messages": [HumanMessage(content=request.message)]}
-        config = {"configurable": {"thread_id": str(request.thread_id)}}
+        config = {
+            "configurable": {
+                "thread_id": str(request.thread_id),
+                "user_id": user_id,
+            }
+        }
 
         stream = await self.agent.astream_events(_input, config, version="v3")
 

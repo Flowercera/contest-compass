@@ -1,12 +1,14 @@
 from datetime import date
 
 from fastapi.encoders import jsonable_encoder
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from app.core.logging import get_logger
 from app.infra.portal_database import PortalSessionFactory
 from app.modules.competition.repository import CompetitionRepository
 from app.modules.competition.service import CompetitionService
+from app.modules.student.repository import get_profile
 
 logger = get_logger(__name__)
 
@@ -66,3 +68,12 @@ async def retriever_competition_doc(query: str, competition_id: int, k: int = 4)
         f"section_path: {chunk.section_path}\ncontent: {chunk.content}"
         for chunk in chunks
     ]
+
+
+@tool
+async def query_student_profile(config: RunnableConfig):
+    """查询当前登录学生的专业和年级。当用户请求推荐赛事、但未在对话中说明专业或年级时调用，不要直接询问用户。"""
+    user_id = config.get("configurable", {}).get("user_id")
+    if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
+        return {}
+    return await get_profile(user_id)
