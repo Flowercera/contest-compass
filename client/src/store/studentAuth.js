@@ -24,7 +24,7 @@ export const useStudentAuth = defineStore('studentAuth', {
     user: (state) => state.session?.user ?? null,
     userId: (state) => state.session?.user?.id ?? null,
     displayName: (state) =>
-      state.session?.user?.nickname || state.session?.user?.username || '学生'
+      state.session?.user?.nickname || state.session?.user?.email || '学生'
   },
   actions: {
     async login(form) {

@@ -21,9 +21,9 @@
           label-position="top"
           @submit.prevent="submitLogin"
         >
-          <el-form-item label="用户名" prop="username">
-            <el-input v-model="loginForm.username" size="large" autocomplete="username">
-              <template #prefix><el-icon><User /></el-icon></template>
+          <el-form-item label="邮箱" prop="email">
+            <el-input v-model="loginForm.email" size="large" autocomplete="username">
+              <template #prefix><el-icon><Message /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item label="密码" prop="password">
@@ -57,10 +57,24 @@
           label-position="top"
           @submit.prevent="submitRegister"
         >
-          <el-form-item label="用户名" prop="username">
-            <el-input v-model="registerForm.username" size="large" autocomplete="username">
-              <template #prefix><el-icon><User /></el-icon></template>
+          <el-form-item label="邮箱" prop="email">
+            <el-input v-model="registerForm.email" size="large" autocomplete="email">
+              <template #prefix><el-icon><Message /></el-icon></template>
             </el-input>
+          </el-form-item>
+          <el-form-item label="验证码" prop="code">
+            <div class="code-row">
+              <el-input v-model="registerForm.code" size="large" maxlength="6" />
+              <el-button
+                size="large"
+                :disabled="codeCountdown > 0"
+                :loading="sendingCode"
+                @click="sendCode"
+              >
+                {{ codeCountdown > 0 ? `${codeCountdown}s 后重发` : '获取验证码' }}
+              </el-button>
+            </div>
+            <div class="code-tip">演示环境验证码：{{ DEMO_CODE }}</div>
           </el-form-item>
           <el-form-item label="昵称" prop="nickname">
             <el-input v-model="registerForm.nickname" size="large" maxlength="20">
@@ -89,14 +103,10 @@
               <template #prefix><el-icon><Lock /></el-icon></template>
             </el-input>
           </el-form-item>
-          <el-divider content-position="left">选填资料</el-divider>
-          <el-form-item label="学校">
-            <el-input v-model="registerForm.school" size="large" maxlength="100" />
-          </el-form-item>
-          <el-form-item label="专业">
+          <el-form-item label="专业" prop="major">
             <el-input v-model="registerForm.major" size="large" maxlength="100" />
           </el-form-item>
-          <el-form-item label="年级">
+          <el-form-item label="年级" prop="grade">
             <el-input v-model="registerForm.grade" size="large" maxlength="20" />
           </el-form-item>
           <el-button
@@ -115,10 +125,11 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, User, Lock, Postcard } from '@element-plus/icons-vue'
+import { ChatDotRound, Lock, Postcard, Message } from '@element-plus/icons-vue'
 import { useStudentAuth } from '@/store/studentAuth'
+import { sendEmailCode } from '@/api/student'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false }
@@ -128,38 +139,38 @@ const emit = defineEmits(['update:modelValue', 'success'])
 
 const auth = useStudentAuth()
 
+const DEMO_CODE = '123456'
+
 const mode = ref('login')
 const submitting = ref(false)
 const loginFormRef = ref()
 const registerFormRef = ref()
 
-const loginForm = reactive({ username: '', password: '' })
+const loginForm = reactive({ email: '', password: '' })
 const registerForm = reactive({
-  username: '',
+  email: '',
+  code: '',
   nickname: '',
   password: '',
   confirmPassword: '',
-  school: '',
   major: '',
   grade: ''
 })
 
-const isRegister = computed(() => mode.value === 'register')
-
 const loginRules = {
-  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
+  ],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
 const registerRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    {
-      pattern: /^[A-Za-z0-9_]{3,20}$/,
-      message: '用户名需为 3-20 位字母、数字或下划线',
-      trigger: 'blur'
-    }
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
   ],
+  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -177,12 +188,50 @@ const registerRules = {
       },
       trigger: 'blur'
     }
-  ]
+  ],
+  major: [{ required: true, message: '请输入专业', trigger: 'blur' }],
+  grade: [{ required: true, message: '请输入年级', trigger: 'blur' }]
 }
+
+const isRegister = computed(() => mode.value === 'register')
 
 const visible = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
+})
+
+const sendingCode = ref(false)
+const codeCountdown = ref(0)
+let codeTimer = null
+
+async function sendCode() {
+  if (codeCountdown.value > 0 || sendingCode.value) return
+  const valid = await registerFormRef.value
+    ?.validateField('email')
+    .then(() => true)
+    .catch(() => false)
+  if (!valid) return
+  sendingCode.value = true
+  try {
+    const res = await sendEmailCode(registerForm.email.trim())
+    ElMessage.success(`演示环境验证码：${res.data.mockCode}`)
+    codeCountdown.value = 60
+    codeTimer = setInterval(() => {
+      codeCountdown.value -= 1
+      if (codeCountdown.value <= 0) {
+        clearInterval(codeTimer)
+        codeTimer = null
+      }
+    }, 1000)
+  } catch {
+    // 错误提示已由拦截器统一处理
+  } finally {
+    sendingCode.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (codeTimer) clearInterval(codeTimer)
 })
 
 async function submitLogin() {
@@ -191,7 +240,7 @@ async function submitLogin() {
   if (!valid) return
   submitting.value = true
   try {
-    await auth.login({ username: loginForm.username.trim(), password: loginForm.password })
+    await auth.login({ email: loginForm.email.trim(), password: loginForm.password })
     ElMessage.success('登录成功')
     visible.value = false
     emit('success')
@@ -209,10 +258,10 @@ async function submitRegister() {
   submitting.value = true
   try {
     await auth.register({
-      username: registerForm.username.trim(),
+      email: registerForm.email.trim(),
+      code: registerForm.code.trim(),
       nickname: registerForm.nickname.trim(),
       password: registerForm.password,
-      school: registerForm.school.trim(),
       major: registerForm.major.trim(),
       grade: registerForm.grade.trim()
     })
@@ -248,5 +297,21 @@ async function submitRegister() {
 .submit-btn {
   width: 100%;
   margin-top: 4px;
+}
+
+.code-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.code-row .el-input {
+  flex: 1;
+}
+
+.code-tip {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 </style>

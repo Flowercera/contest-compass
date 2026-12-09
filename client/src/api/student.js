@@ -8,6 +8,10 @@ export function loginStudent(data) {
   return request.post('/student/login', data)
 }
 
+export function sendEmailCode(email) {
+  return request.post('/student/email-code', { email })
+}
+
 export function getFavorites() {
   return request.get('/student/favorites')
 }
