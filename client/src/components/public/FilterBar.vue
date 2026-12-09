@@ -32,10 +32,11 @@
 
     <div class="filter-row">
       <span class="filter-label">排序</span>
-      <el-radio-group :model-value="sortByDeadline" @change="onSortChange">
+      <el-radio-group :model-value="sortBy" @change="onSortChange">
         <el-radio-button value="">最新发布</el-radio-button>
-        <el-radio-button value="asc">截止时间升序</el-radio-button>
-        <el-radio-button value="desc">截止时间降序</el-radio-button>
+        <el-radio-button value="hot">最热</el-radio-button>
+        <el-radio-button value="deadline_asc">截止时间升序</el-radio-button>
+        <el-radio-button value="deadline_desc">截止时间降序</el-radio-button>
       </el-radio-group>
     </div>
   </div>
@@ -53,13 +54,13 @@ defineProps({
     type: [Number, String],
     default: ''
   },
-  sortByDeadline: {
+  sortBy: {
     type: String,
     default: ''
   }
 })
 
-const emit = defineEmits(['update:level', 'update:category', 'update:sortByDeadline', 'change'])
+const emit = defineEmits(['update:level', 'update:category', 'update:sortBy', 'change'])
 
 const levelOptions = [
   { label: '全部', value: '' },
@@ -82,7 +83,7 @@ function onCategoryChange(value) {
 }
 
 function onSortChange(value) {
-  emit('update:sortByDeadline', value)
+  emit('update:sortBy', value)
   emit('change')
 }
 </script>

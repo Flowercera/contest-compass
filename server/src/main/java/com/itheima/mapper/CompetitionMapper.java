@@ -23,7 +23,9 @@ public interface CompetitionMapper extends BaseMapper<Competition> {
                                                    @Param("keyword") String keyword,
                                                    @Param("level") Integer level,
                                                    @Param("category") Integer category,
-                                                   @Param("sortByDeadline") String sortByDeadline);
+                                                   @Param("sortBy") String sortBy);
 
     List<Competition> selectTimeline(@Param("statuses") List<Integer> statuses);
+
+    int incrementViewCount(@Param("id") Long id);
 }

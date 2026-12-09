@@ -3,8 +3,7 @@ import { defineStore } from 'pinia'
 export const useAdminStore = defineStore('admin', {
   state: () => ({
     token: localStorage.getItem('token') || '',
-    realName: localStorage.getItem('realName') || '',
-    role: localStorage.getItem('role') !== null ? Number(localStorage.getItem('role')) : null
+    realName: localStorage.getItem('realName') || ''
   }),
   actions: {
     setToken(token) {
@@ -15,17 +14,11 @@ export const useAdminStore = defineStore('admin', {
       this.realName = name
       localStorage.setItem('realName', name)
     },
-    setRole(role) {
-      this.role = role
-      localStorage.setItem('role', role)
-    },
     logout() {
       this.token = ''
       this.realName = ''
-      this.role = null
       localStorage.removeItem('token')
       localStorage.removeItem('realName')
-      localStorage.removeItem('role')
     }
   },
   getters: {

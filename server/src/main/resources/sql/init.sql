@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS portal.admin (
 COMMENT ON TABLE portal.admin IS '管理员表';
 COMMENT ON COLUMN portal.admin.id IS '管理员ID';
 COMMENT ON COLUMN portal.admin.username IS '登录用户名';
-COMMENT ON COLUMN portal.admin.password IS '密码（当前仍为 MD5，M3 后迁移 BCrypt）';
+COMMENT ON COLUMN portal.admin.password IS '密码（BCrypt）';
 COMMENT ON COLUMN portal.admin.real_name IS '姓名';
 COMMENT ON COLUMN portal.admin.role IS '角色：保留字段，目标为站长单人维护';
 COMMENT ON COLUMN portal.admin.create_time IS '创建时间';
@@ -176,8 +176,8 @@ COMMENT ON COLUMN portal.notification.dedup_key IS '幂等键：u{userId}:c{comp
 CREATE INDEX IF NOT EXISTS idx_notification_user ON portal.notification (user_id, is_read, create_time DESC);
 
 -- ---------------------------------------------------------------------------
--- 默认管理员（密码：admin123 的 MD5 值）
+-- 默认管理员（密码：admin123，BCrypt 存储）
 -- ---------------------------------------------------------------------------
 INSERT INTO portal.admin (username, password, real_name, role)
-VALUES ('admin', '0192023a7bbd73250516f069df18b500', '站长', 1)
+VALUES ('admin', '$2a$10$WSFpJ/ToMWWGX8nT7G4B3uhS4pNd7qm7an0W9pVoPgNE5ESJKzA5O', '站长', 1)
 ON CONFLICT (username) DO NOTHING;

@@ -80,7 +80,6 @@ async function onSubmit() {
     const res = await login(form)
     adminStore.setToken(res.data.token)
     adminStore.setRealName(res.data.realName)
-    adminStore.setRole(res.data.role)
     ElMessage.success('登录成功')
     router.push('/admin/competitions')
   } catch {

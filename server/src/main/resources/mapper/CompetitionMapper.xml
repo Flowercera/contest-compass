@@ -55,14 +55,25 @@
             </if>
         </where>
         <choose>
-            <when test="sortByDeadline != null and sortByDeadline != ''">
-                ORDER BY deadline ${sortByDeadline}
+            <when test="sortBy == 'hot'">
+                ORDER BY view_count DESC, id DESC
+            </when>
+            <when test="sortBy == 'deadline_asc'">
+                ORDER BY deadline ASC
+            </when>
+            <when test="sortBy == 'deadline_desc'">
+                ORDER BY deadline DESC
             </when>
             <otherwise>
                 ORDER BY create_time DESC
             </otherwise>
         </choose>
     </select>
+
+    <update id="incrementViewCount">
+        UPDATE competition SET view_count = view_count + 1
+        WHERE id = #{id} AND status IN (1, 2)
+    </update>
 
     <select id="selectTimeline" resultMap="CompetitionResultMap">
         SELECT * FROM competition

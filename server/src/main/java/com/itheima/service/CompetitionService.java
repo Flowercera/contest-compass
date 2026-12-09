@@ -22,10 +22,12 @@ public interface CompetitionService {
     void delete(Long id);
 
     IPage<Competition> publicPageQuery(int page, int pageSize, String keyword, Integer level,
-                                        Integer category, String sortByDeadline);
+                                        Integer category, String sortBy);
 
     PageResult<Competition> getPublicPage(int page, int pageSize, String keyword, Integer level,
-                                           Integer category, String sortByDeadline);
+                                           Integer category, String sortBy);
+
+    void recordView(Long competitionId, Long userId, String clientIp);
 
     List<Competition> timeline();
 }

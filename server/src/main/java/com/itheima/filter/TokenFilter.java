@@ -82,7 +82,6 @@ public class TokenFilter implements Filter {
                     return;
                 }
                 req.setAttribute("adminId", adminId);
-                req.setAttribute("adminRole", claims.get("role", Integer.class));
             }
         } catch (Exception e) {
             writeUnauthorized(resp, "Token 无效");// 解析异常（token 被篡改/不合法），返回 401

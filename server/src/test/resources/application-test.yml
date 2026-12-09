@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/competition_portal_test?currentSchema=portal&stringtype=unspecified
+    username: ${TEST_DB_USERNAME:postgres}
+    password: ${TEST_DB_PASSWORD:postgres}
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 15
+  main:
+    banner-mode: off
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+jwt:
+  secret: test-admin-secret-key-for-tests-only-0123456789abcdef
+  student-secret: test-student-secret-key-for-tests-only-0123456789abcdef
+  expiration: 86400000

@@ -11,7 +11,7 @@
         <FilterBar
           v-model:level="level"
           v-model:category="category"
-          v-model:sortByDeadline="sortByDeadline"
+          v-model:sortBy="sortBy"
           @change="onFilterChange"
         />
       </section>
@@ -52,7 +52,7 @@ const router = useRouter()
 const keyword = ref(route.query.keyword || '')
 const level = ref(route.query.level ? Number(route.query.level) : '')
 const category = ref(route.query.category ? Number(route.query.category) : '')
-const sortByDeadline = ref(route.query.sortByDeadline || '')
+const sortBy = ref(route.query.sortBy || '')
 
 const page = ref(1)
 const pageSize = 12
@@ -65,7 +65,7 @@ function buildParams() {
   if (keyword.value) params.keyword = keyword.value
   if (level.value) params.level = level.value
   if (category.value) params.category = category.value
-  if (sortByDeadline.value) params.sortByDeadline = sortByDeadline.value
+  if (sortBy.value) params.sortBy = sortBy.value
   return params
 }
 
@@ -74,7 +74,7 @@ function syncQuery() {
   if (keyword.value) query.keyword = keyword.value
   if (level.value) query.level = String(level.value)
   if (category.value) query.category = String(category.value)
-  if (sortByDeadline.value) query.sortByDeadline = sortByDeadline.value
+  if (sortBy.value) query.sortBy = sortBy.value
   router.replace({ query })
 }
 

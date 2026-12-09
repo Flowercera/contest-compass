@@ -1,4 +1,5 @@
 import request from './request'
+import studentRequest from './studentRequest'
 
 // ---------- 公开端 ----------
 export function getPublicCompetitions(params) {
@@ -7,6 +8,11 @@ export function getPublicCompetitions(params) {
 
 export function getPublicCompetitionDetail(id) {
   return request.get(`/public/competitions/${id}`)
+}
+
+// 浏览上报：登录学生自动携带 token 以便按用户去重，游客不带
+export function reportCompetitionView(id) {
+  return studentRequest.post(`/public/competitions/${id}/view`)
 }
 
 export function getTimeline() {

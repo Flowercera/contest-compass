@@ -33,6 +33,10 @@
         <el-icon><Clock /></el-icon>
         {{ deadlineText }}
       </span>
+      <span class="views">
+        <el-icon><View /></el-icon>
+        {{ competition.viewCount ?? 0 }}
+      </span>
     </div>
   </div>
 </template>
@@ -40,7 +44,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Clock, OfficeBuilding } from '@element-plus/icons-vue'
+import { Clock, OfficeBuilding, View } from '@element-plus/icons-vue'
 import { levelMap, levelColors, categoryMap, isUrgent, isExpired } from '@/utils/contest'
 
 const props = defineProps({
@@ -143,6 +147,18 @@ function goDetail() {
 .card-footer {
   border-top: 1px dashed var(--color-border);
   padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.views {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .deadline {

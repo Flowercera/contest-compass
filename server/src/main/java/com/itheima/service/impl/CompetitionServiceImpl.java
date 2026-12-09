@@ -45,7 +45,11 @@ public class CompetitionServiceImpl implements CompetitionService {
     @Autowired
     private CompetitionServiceImpl self;
 
+    private static final String VIEW_DEDUP_PREFIX = "view:dedup:";
+    private static final long VIEW_DEDUP_TTL_SECONDS = 3600;
+
     private static final List<String> ALLOWED_SORT = List.of("ASC", "DESC");
+    private static final List<String> ALLOWED_PUBLIC_SORT = List.of("hot", "deadline_asc", "deadline_desc");
 
     private String validateSort(String sortByDeadline) {
         if (sortByDeadline == null || sortByDeadline.isEmpty()) {
@@ -56,6 +60,14 @@ public class CompetitionServiceImpl implements CompetitionService {
             return null;
         }
         return upper;
+    }
+
+    private String validatePublicSort(String sortBy) {
+        if (sortBy == null || sortBy.isEmpty()) {
+            return null;
+        }
+        String lower = sortBy.toLowerCase();
+        return ALLOWED_PUBLIC_SORT.contains(lower) ? lower : null;
     }
 
     @Override
@@ -128,16 +140,16 @@ public class CompetitionServiceImpl implements CompetitionService {
 
     @Override
     public IPage<Competition> publicPageQuery(int page, int pageSize, String keyword, Integer level,
-                                               Integer category, String sortByDeadline) {
+                                               Integer category, String sortBy) {
         Page<Competition> p = new Page<>(page, pageSize);
         return competitionMapper.selectPublicPageWithFilters(p, keyword, level, category,
-                validateSort(sortByDeadline));
+                validatePublicSort(sortBy));
     }
 
     @Override
     public PageResult<Competition> getPublicPage(int page, int pageSize, String keyword, Integer level,
-                                                  Integer category, String sortByDeadline) {
-        String key = buildCacheKey(page, pageSize, keyword, level, category, sortByDeadline);
+                                                  Integer category, String sortBy) {
+        String key = buildCacheKey(page, pageSize, keyword, level, category, sortBy);
         RedisData redisData = null;
         try {
             redisData = (RedisData) redisTemplate.opsForValue().get(key);
@@ -146,7 +158,7 @@ public class CompetitionServiceImpl implements CompetitionService {
         }
 
         if (redisData == null) {
-            PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortByDeadline);
+            PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortBy);
             saveListCache(key, result);
             return result;
         }
@@ -157,16 +169,42 @@ public class CompetitionServiceImpl implements CompetitionService {
 
         String lockKey = LOCK_PREFIX + key;
         if (tryLock(lockKey)) {
-            self.asyncRebuildCache(key, page, pageSize, keyword, level, category, sortByDeadline);
+            self.asyncRebuildCache(key, page, pageSize, keyword, level, category, sortBy);
         }
         return (PageResult<Competition>) redisData.getData();
     }
 
+    @Override
+    public void recordView(Long competitionId, Long userId, String clientIp) {
+        String viewer = userId != null ? "u" + userId : "ip" + clientIp;
+        String dedupKey = VIEW_DEDUP_PREFIX + competitionId + ":" + viewer;
+        boolean firstView;
+        try {
+            firstView = Boolean.TRUE.equals(redisTemplate.opsForValue()
+                    .setIfAbsent(dedupKey, "1", Duration.ofSeconds(VIEW_DEDUP_TTL_SECONDS)));
+        } catch (Exception e) {
+            log.warn("浏览去重失败，降级为直接计数: {}", e.getMessage());
+            firstView = true;
+        }
+        if (firstView) {
+            self.incrementViewCount(competitionId);
+        }
+    }
+
+    @Async("viewCountExecutor")
+    public void incrementViewCount(Long competitionId) {
+        try {
+            competitionMapper.incrementViewCount(competitionId);
+        } catch (Exception e) {
+            log.warn("浏览量落库失败: {}", e.getMessage());
+        }
+    }
+
     @Async("cacheRebuildExecutor")
     public void asyncRebuildCache(String key, int page, int pageSize, String keyword,
-                                  Integer level, Integer category, String sortByDeadline) {
+                                  Integer level, Integer category, String sortBy) {
         try {
-            PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortByDeadline);
+            PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortBy);
             saveListCache(key, result);
         } catch (Exception e) {
             log.error("异步重建缓存失败", e);
@@ -197,8 +235,8 @@ public class CompetitionServiceImpl implements CompetitionService {
     }
 
     private PageResult<Competition> queryPublicPage(int page, int pageSize, String keyword, Integer level,
-                                                     Integer category, String sortByDeadline) {
-        IPage<Competition> result = publicPageQuery(page, pageSize, keyword, level, category, sortByDeadline);
+                                                     Integer category, String sortBy) {
+        IPage<Competition> result = publicPageQuery(page, pageSize, keyword, level, category, sortBy);
         return PageResult.of(result.getTotal(), result.getRecords());
     }
 
@@ -214,9 +252,9 @@ public class CompetitionServiceImpl implements CompetitionService {
     }
 
     private String buildCacheKey(int page, int pageSize, String keyword, Integer level,
-                                 Integer category, String sortByDeadline) {
+                                 Integer category, String sortBy) {
         return CACHE_PREFIX + page + ":" + pageSize + ":" + keyword + ":" + level + ":"
-                + category + ":" + sortByDeadline;
+                + category + ":" + sortBy;
     }
 
     private boolean tryLock(String key) {
@@ -258,9 +296,9 @@ public class CompetitionServiceImpl implements CompetitionService {
     }
 
     private void savePublicPageCache(int page, int pageSize, String keyword, Integer level,
-                                     Integer category, String sortByDeadline) {
-        String key = buildCacheKey(page, pageSize, keyword, level, category, sortByDeadline);
-        PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortByDeadline);
+                                     Integer category, String sortBy) {
+        String key = buildCacheKey(page, pageSize, keyword, level, category, sortBy);
+        PageResult<Competition> result = queryPublicPage(page, pageSize, keyword, level, category, sortBy);
         saveListCache(key, result);
     }
 

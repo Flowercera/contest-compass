@@ -69,6 +69,10 @@
               <span class="meta-label">比赛时间</span>
               <span class="meta-value">{{ contestRange }}</span>
             </div>
+            <div class="meta-item">
+              <span class="meta-label">浏览量</span>
+              <span class="meta-value">{{ competition.viewCount ?? 0 }}</span>
+            </div>
           </div>
 
           <section
@@ -164,7 +168,7 @@ import { Clock, Back, Link, Edit, Star, StarFilled } from '@element-plus/icons-v
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 import StudentAuthDialog from '@/components/common/StudentAuthDialog.vue'
-import { getPublicCompetitionDetail } from '@/api/competition'
+import { getPublicCompetitionDetail, reportCompetitionView } from '@/api/competition'
 import { useStudentAuth } from '@/store/studentAuth'
 import { isFavorited, addFavorite, removeFavorite } from '@/api/student'
 import {
@@ -222,10 +226,19 @@ async function fetchDetail() {
   try {
     const res = await getPublicCompetitionDetail(route.params.id)
     competition.value = res.data
+    reportView()
   } catch {
     competition.value = null
   } finally {
     loading.value = false
+  }
+}
+
+async function reportView() {
+  try {
+    await reportCompetitionView(competition.value.id)
+  } catch {
+    // 浏览计数失败不影响详情展示
   }
 }
 
