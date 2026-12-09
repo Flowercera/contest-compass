@@ -64,7 +64,7 @@
           </el-form-item>
           <el-form-item label="验证码" prop="code">
             <div class="code-row">
-              <el-input v-model="registerForm.code" size="large" maxlength="6" />
+              <el-input v-model="registerForm.code" size="large" maxlength="6" inputmode="numeric" />
               <el-button
                 size="large"
                 :disabled="codeCountdown > 0"
@@ -139,7 +139,9 @@ const emit = defineEmits(['update:modelValue', 'success'])
 
 const auth = useStudentAuth()
 
+// 常驻提示用此常量；后端固定码可由 student.register.fixed-code 覆盖，改动后端配置时需同步
 const DEMO_CODE = '123456'
+const COUNTDOWN_SECONDS = 60
 
 const mode = ref('login')
 const submitting = ref(false)
@@ -170,7 +172,10 @@ const registerRules = {
     { required: true, message: '请输入邮箱', trigger: 'blur' },
     { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
   ],
-  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
+  code: [
+    { required: true, message: '请输入验证码', trigger: 'blur' },
+    { len: 6, message: '验证码为 6 位', trigger: 'blur' }
+  ],
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -203,6 +208,7 @@ const visible = computed({
 const sendingCode = ref(false)
 const codeCountdown = ref(0)
 let codeTimer = null
+let disposed = false
 
 async function sendCode() {
   if (codeCountdown.value > 0 || sendingCode.value) return
@@ -214,8 +220,9 @@ async function sendCode() {
   sendingCode.value = true
   try {
     const res = await sendEmailCode(registerForm.email.trim())
+    if (disposed) return
     ElMessage.success(`演示环境验证码：${res.data.mockCode}`)
-    codeCountdown.value = 60
+    codeCountdown.value = COUNTDOWN_SECONDS
     codeTimer = setInterval(() => {
       codeCountdown.value -= 1
       if (codeCountdown.value <= 0) {
@@ -231,6 +238,7 @@ async function sendCode() {
 }
 
 onBeforeUnmount(() => {
+  disposed = true
   if (codeTimer) clearInterval(codeTimer)
 })
 
