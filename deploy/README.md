@@ -45,7 +45,13 @@ bash deploy/deploy.sh init-http          # 渲染 80 配置，启动 PG/Redis
 #   docker exec competition-portal-postgres pg_dump -U postgres -Fc -d competition_portal > portal.dump
 #   scp portal.dump user@server:/opt/competition-portal/
 bash deploy/deploy.sh restore portal.dump
+# 若 dump 来自旧版（学生表为 username/school），恢复后先手工执行学生邮箱迁移：
+#   docker exec -i competition-portal-postgres psql -U postgres -d competition_portal \
+#     < server/src/main/resources/sql/migrate_email_login.sql
+# 执行前先备份，并确认除演示账号外没有其他需要保留的学生账号。
 ```
+
+> 注册当前为演示模式：验证码固定（配置项 `student.register.fixed-code`，默认 `123456`，可用环境变量 `STUDENT_REGISTER_FIXED_CODE` 覆盖），不真实发信，发码接口会返回该验证码；正式开放注册前需接入真实邮件。
 
 切回**本地**构建并上传产物（详见下一节）：
 

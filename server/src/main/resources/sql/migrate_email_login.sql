@@ -1,5 +1,7 @@
 -- 学生账号由用户名改为邮箱（演示版）
 -- 用法：docker exec -i competition-portal-postgres psql -U postgres -d competition_portal < migrate_email_login.sql
+-- 前置检查：确认旧库除演示账号 'student' 外没有其他需要保留的真实账号
+--   SELECT id, username FROM portal.student WHERE username <> 'student';
 -- 生产/已初始化库必须手工执行；重命名列与删除 school 不可逆。
 -- 幂等：可重复执行。
 

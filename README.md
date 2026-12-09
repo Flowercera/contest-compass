@@ -85,9 +85,9 @@ uv run uvicorn app.main:app --port 8001
 | 站长 | `admin` | `admin123` |
 | 演示学生 | `student@example.com` | `student123` |
 
-> `init.sql` 只在空数据卷首次启动时执行；已初始化的数据库需手动执行
-> `server/src/main/resources/sql/migrate_m3_m4_student.sql`；学生账号由用户名改为邮箱的旧库还需执行
-> `server/src/main/resources/sql/migrate_email_login.sql`。
+> `init.sql` 只在空数据卷首次启动时执行。已初始化的库按情况手工执行迁移：
+> 旧库（学生表为 `username`/`school`）先执行 `server/src/main/resources/sql/migrate_email_login.sql`（改 `username` 为 `email`、删 `school`），
+> 再执行 `migrate_m3_m4_student.sql`；仅有 M1/M2、尚无学生表的库直接执行 `migrate_m3_m4_student.sql`。
 
 ## 说明
 

@@ -169,7 +169,7 @@ flowchart TB
 | `user_favorite` | `id / user_id / competition_id / create_time` | 唯一约束 `(user_id, competition_id)`，随学生/赛事级联删除 |
 | `notification` | `id / user_id / competition_id / title / content / type / is_read / dedup_key / create_time` | `dedup_key` 唯一，值为 `u{userId}:c{competitionId}:d{date}:t{type}` |
 
-迁移脚本：`server/src/main/resources/sql/migrate_m3_m4_student.sql`（建表）、`migrate_email_login.sql`（将 `username` 改为 `email` 并删除 `school`）；均幂等，已初始化过的库需手工执行。
+迁移脚本：`server/src/main/resources/sql/migrate_m3_m4_student.sql`（建表）、`migrate_email_login.sql`（将 `username` 改为 `email` 并删除 `school`）；均幂等，已初始化过的库需手工执行。旧 `username` 结构的库须先执行 `migrate_email_login.sql`，再执行 `migrate_m3_m4_student.sql`。
 
 ## 7. 赛事状态机
 
