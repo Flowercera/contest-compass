@@ -261,6 +261,7 @@ git commit -m "refactor: 学生注册/登录 DTO 改为邮箱体系"
 - Modify: `server/src/main/java/com/itheima/service/StudentAuthService.java`
 - Modify: `server/src/main/java/com/itheima/service/impl/StudentAuthServiceImpl.java`
 - Modify: `server/src/main/java/com/itheima/controller/StudentAuthController.java`
+- Modify: `server/src/main/java/com/itheima/filter/TokenFilter.java:45-48`
 - Modify: `server/src/main/resources/application.yml`
 - Modify: `server/src/test/java/com/itheima/AuthBoundaryTest.java`
 
@@ -537,6 +538,22 @@ public class StudentAuthController {
     }
 }
 ```
+
+- [ ] **Step 5.5: `TokenFilter` 放行验证码接口**
+
+将白名单条件改为：
+
+```java
+if (path.equals("/api/admin/login")
+        || path.equals("/api/student/register")
+        || path.equals("/api/student/login")
+        || path.equals("/api/student/email-code")) {
+    chain.doFilter(request, response);// 登录、注册、发码不需要 token，直接放行
+    return;
+}
+```
+
+不加 token 的 `POST /api/student/email-code` 必须在此放行，否则会被过滤器返回 401。
 
 - [ ] **Step 6: `application.yml` 增加固定验证码配置**
 
