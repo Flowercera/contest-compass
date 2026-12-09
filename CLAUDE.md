@@ -35,7 +35,7 @@ bash deploy/deploy.sh https             # 申请证书并切换 HTTPS
 bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 ```
 
-默认账号：`admin/admin123`（站长）；演示学生 `student/student123`（`seed.sql` 写入，BCrypt）。
+默认账号：`admin/admin123`（站长）；演示学生 `student@example.com / student123`（`seed.sql` 写入，BCrypt）。
 
 ## 关键约定
 
@@ -50,7 +50,7 @@ bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 - 外链（`official_url` / `signup_url`）只允许 `http/https`，前端 `target="_blank"` 必须带 `rel="noopener noreferrer"`。
 - `application-local.yml` 含真实密钥，已被 gitignore，**不要提交也不要复制内容到其他文件**。
 - 管理员与学生密码均使用 BCrypt（`spring-security-crypto`，未引入完整 Spring Security）；历史 MD5 管理员密码在首次登录成功后自动升级为 BCrypt。
-- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql` 等），`init.sql` 只在空卷首次执行。
+- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql` 等），`init.sql` 只在空卷首次执行。
 - 生产拓扑在 `deploy/docker-compose.prod.yml`：Nginx（唯一暴露 80/443）+ server + agent-service + PostgreSQL（`competition_portal` 与 `competition_agent` 两库）+ Redis。不要部署 etcd/minio/milvus standalone。
 - 生产向量库为 **Milvus Lite**：agent 通过 `MILVUS_CONN_URI=/data/milvus_lite.db` 使用本地文件（不要用 `MILVUS_URI`，pymilvus 会占用该变量）。BM25 分词器用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
 - 后端 Redis 连接与 CORS 走环境变量（`REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`、`CORS_ORIGINS`）；agent 的 CORS 同样读 `CORS_ORIGINS`。

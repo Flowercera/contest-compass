@@ -165,7 +165,7 @@ flowchart TB
 
 | 表 | 字段 | 说明 |
 |---|---|---|
-| `student` | `id / username(UNIQUE) / password(BCrypt) / nickname / school / major / grade / create_time / update_time` | 注册必填用户名、密码、昵称；学校/专业/年级选填 |
+| `student` | `id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / create_time / update_time` | 注册必填邮箱、验证码、密码、昵称、专业、年级 |
 | `user_favorite` | `id / user_id / competition_id / create_time` | 唯一约束 `(user_id, competition_id)`，随学生/赛事级联删除 |
 | `notification` | `id / user_id / competition_id / title / content / type / is_read / dedup_key / create_time` | `dedup_key` 唯一，值为 `u{userId}:c{competitionId}:d{date}:t{type}` |
 
@@ -209,8 +209,9 @@ stateDiagram-v2
 
 学生鉴权（M3）：
 
-- `POST /api/student/register`、`POST /api/student/login` 公开，密码 BCrypt（`spring-security-crypto`），注册即登录。
-- JWT claims：`userId`、`username`、`nickname`、`tokenType=student`；管理端 claims 增加 `tokenType=admin`。
+- `POST /api/student/register`、`POST /api/student/login` 公开，密码 BCrypt（`spring-security-crypto`），注册即登录；登录使用邮箱 + 密码。
+- `POST /api/student/email-code` 公开：演示版不真实发信，校验邮箱格式与未注册后返回固定 `mockCode`（配置项 `student.register.fixed-code`，默认 `123456`）；接入真实邮件时替换该实现。
+- JWT claims：`userId`、`email`、`nickname`、`tokenType=student`；管理端 claims 增加 `tokenType=admin`。
 - `TokenFilter` 同时拦截 `/api/admin/**` 与 `/api/student/**`：学生分支要求 `tokenType=student` 且 `userId` 存在，管理分支要求 `adminId` 存在，两套 token 无法互相冒用（学生 token 访问管理接口返回 401，反之亦然）。
 - 前端学生登录态单独存 localStorage `studentAuth`（`{ token, user }`），请求走独立的 `api/studentRequest.js`，401 只清学生态并跳 `/?login=student`，不影响管理端登录。
 
@@ -238,8 +239,9 @@ stateDiagram-v2
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | /api/student/register | 注册，返回 token + user |
-| POST | /api/student/login | 登录，返回 token + user |
+| POST | /api/student/register | 注册（邮箱 + 验证码 + 昵称 + 密码 + 专业 + 年级），返回 token + user |
+| POST | /api/student/login | 邮箱 + 密码登录，返回 token + user |
+| POST | /api/student/email-code | 发送验证码（演示版返回 mockCode，不真实发信） |
 | GET | /api/student/favorites | 收藏列表（join 赛事摘要） |
 | GET | /api/student/favorites/{competitionId} | 是否已收藏 |
 | POST | /api/student/favorites/{competitionId} | 收藏（幂等） |

@@ -111,7 +111,7 @@
 
 ### 4.3 student（学生，新增）
 
-`id / username / password(BCrypt) / nickname / school / major / grade / create_time / update_time`
+`id / email / password(BCrypt) / nickname / major / grade / create_time / update_time`
 
 ### 4.4 user_favorite（收藏，新增）
 
