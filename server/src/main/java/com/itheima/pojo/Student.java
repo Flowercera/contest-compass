@@ -15,10 +15,9 @@ import java.time.LocalDateTime;
 public class Student implements Serializable {
     @TableId(type = IdType.AUTO)
     private Long id;
-    private String username;
+    private String email;
     private String password;
     private String nickname;
-    private String school;
     private String major;
     private String grade;
     @TableField(fill = FieldFill.INSERT)

@@ -45,7 +45,9 @@ class NotificationDedupTest {
     @Test
     void deadline_reminder_is_idempotent() {
         Student student = new Student();
-        student.setUsername("notify_" + UUID.randomUUID().toString().substring(0, 6));
+        student.setEmail("notify_" + UUID.randomUUID().toString().substring(0, 6) + "@example.com");
+        student.setMajor("计算机科学与技术");
+        student.setGrade("大二");
         student.setPassword(new BCryptPasswordEncoder().encode("password123"));
         student.setNickname("提醒测试");
         studentMapper.insert(student);
