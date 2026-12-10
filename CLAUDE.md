@@ -4,7 +4,7 @@
 
 详细架构、接口、缓存策略、已知问题见 `DEVELOPMENT.md`；需求背景见 `PROJECT_SPEC.md`。
 
-**进行中的任务**：按 `SCOPE.md` 执行重构。**M1（查看功能）、M2（站长后台）、M3（学生账号）、M4（工具化）已完成**。M3/M4：学生 BCrypt 注册登录、独立 JWT 与学生登录态；收藏、站内信截止提醒（每日 08:00，提前 3 天，`dedup_key` 幂等）；`/my` 页面按 Tab 汇总两块功能。参赛进度功能已按需求砍掉，未保留。**M5 Agent 已完成联调**（含学生 JWT 验签、Milvus RAG）；当前进行 **M6 上线部署**，方案与步骤见 `deploy/README.md`。
+**进度**：按 `SCOPE.md` 执行重构，**M1–M6 已全部完成**。M6 于 2026-12-10 上线 **https://competition-portal.me**（野草云香港 2C2G + 本地构建上传 + Milvus Lite + Let's Encrypt），生产步骤见 `deploy/README.md`。已完成功能：免登录浏览、站长后台、学生邮箱注册登录（独立 JWT）、收藏与站内信截止提醒（每日 08:00，提前 3 天，`dedup_key` 幂等）、AI 顾问（学生 JWT 验签 + Milvus RAG）。参赛进度功能已按需求砍掉。管理端 `/admin` 与 `/api/admin/` 由 nginx 按 `.env.prod` 的 `ADMIN_ALLOW_IPS` 做来源 IP 白名单。
 
 ## 技术栈
 
