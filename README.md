@@ -80,9 +80,9 @@ uv sync
 uv run python -m app.main
 ```
 
-默认账号：
+默认账号（`seed.sql` 写入的**初始值，部署后必须修改**）：
 
-| 角色 | 账号 | 密码 |
+| 角色 | 账号 | 初始密码 |
 |---|---|---|
 | 站长 | `admin` | `admin123` |
 | 演示学生 | `student@example.com` | `student123` |
