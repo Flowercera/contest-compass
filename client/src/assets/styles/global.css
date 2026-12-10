@@ -53,6 +53,15 @@ a {
   .hidden-xs {
     display: none !important;
   }
+
+  /* iOS Safari 聚焦字号小于 16px 的输入框会自动放大页面 */
+  input,
+  textarea,
+  select,
+  .el-input__inner,
+  .el-textarea__inner {
+    font-size: 16px !important;
+  }
 }
 
 @media (min-width: 768px) {

@@ -10,6 +10,7 @@
         :disabled="sending"
         placeholder="描述你的需求，例如：大二计算机专业，想参加国家级赛事，应该如何规划？"
         @keydown="onKeydown"
+        @blur="onBlur"
       />
       <el-button
         v-if="sending"
@@ -51,6 +52,11 @@ const text = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
 })
+
+// 键盘收起后 Safari 不会自动复位被上推的页面，手动滚回顶部
+function onBlur() {
+  window.scrollTo(0, 0)
+}
 
 function onKeydown(event) {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
