@@ -39,7 +39,15 @@ load_env() {
 render_nginx() {
   local mode="$1"
   mkdir -p "$ROOT/deploy/certbot/www"
-  sed "s/__DOMAIN__/${DOMAIN}/g" "$ROOT/deploy/nginx/${mode}.conf" > "$ROOT/deploy/nginx/active.conf"
+  local acl=""
+  if [ -n "${ADMIN_ALLOW_IPS:-}" ]; then
+    for ip in ${ADMIN_ALLOW_IPS//,/ }; do
+      acl+="allow ${ip}; "
+    done
+    acl+="deny all;"
+  fi
+  sed -e "s/__DOMAIN__/${DOMAIN}/g" -e "s|__ADMIN_ALLOW__|${acl}|g" \
+    "$ROOT/deploy/nginx/${mode}.conf" > "$ROOT/deploy/nginx/active.conf"
   echo "已渲染 nginx 配置: ${mode}"
 }
 
@@ -118,6 +126,17 @@ case "${1:-}" in
     "${COMPOSE[@]}" up -d
     "${COMPOSE[@]}" ps
     ;;
+  render)
+    load_env
+    if [ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then
+      render_nginx https
+    else
+      render_nginx http
+    fi
+    "${COMPOSE[@]}" exec -T nginx nginx -t
+    "${COMPOSE[@]}" exec -T nginx nginx -s reload
+    echo "nginx 配置已重载"
+    ;;
   *)
     cat <<'EOF'
 用法: bash deploy/deploy.sh <command>
@@ -129,6 +148,7 @@ case "${1:-}" in
   ingest      重建 RAG 知识库（会短暂停止 agent-service）
   https       申请 Let's Encrypt 证书并切换到 HTTPS
   update      拉取配置变更并重启服务（应用更新走本地 publish.sh + restart-app）
+  render      按 ADMIN_ALLOW_IPS 重新渲染 nginx 并重载
 EOF
     ;;
 esac
