@@ -38,6 +38,7 @@ cd /opt/competition-portal
 cp deploy/.env.example deploy/.env.prod
 chmod 600 deploy/.env.prod
 # 编辑 .env.prod：域名、邮箱、数据库密码、两套 JWT 密钥、AI key
+# 数据库密码：openssl rand -hex 24（不要用 base64，含 / 会让 agent 的 DB URL 解析失败）
 # JWT 密钥：openssl rand -base64 48
 
 bash deploy/deploy.sh init-http          # 渲染 80 配置，启动 PG/Redis

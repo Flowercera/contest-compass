@@ -28,6 +28,12 @@ load_env() {
     echo "JWT_SECRET 与 STUDENT_JWT_SECRET 必须不同"
     exit 1
   fi
+  case "$POSTGRES_PASSWORD" in
+    */*)
+      echo "POSTGRES_PASSWORD 不能包含 /（agent 构建数据库 URL 时会解析失败），请用 openssl rand -hex 24 生成"
+      exit 1
+      ;;
+  esac
 }
 
 render_nginx() {
@@ -87,6 +93,8 @@ case "${1:-}" in
     load_env
     require_images
     "${COMPOSE[@]}" up -d --force-recreate server agent-service
+    # 重建后容器 IP 变化，nginx 缓存的 upstream 需刷新
+    "${COMPOSE[@]}" exec -T nginx nginx -s reload 2>/dev/null || true
     "${COMPOSE[@]}" ps
     ;;
   ingest)
