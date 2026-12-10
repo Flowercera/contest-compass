@@ -31,3 +31,6 @@ client/dist.tar.gz
 # 临时抓取数据
 crawl_tmp/
 
+
+# 数据库导出/临时产物
+*.dump
