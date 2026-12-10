@@ -47,9 +47,10 @@ public class PublicCompetitionController {
     }
 
     @PostMapping("/{id}/view")
-    public Result<Void> recordView(@PathVariable Long id, HttpServletRequest request) {
-        competitionService.recordView(id, resolveStudentId(request), resolveClientIp(request));
-        return Result.success(null);
+    public Result<Boolean> recordView(@PathVariable Long id, HttpServletRequest request) {
+        boolean firstView = competitionService.recordView(id, resolveStudentId(request),
+                resolveClientIp(request));
+        return Result.success(firstView);
     }
 
     @GetMapping("/timeline")

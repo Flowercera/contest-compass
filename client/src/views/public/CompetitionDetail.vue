@@ -236,7 +236,10 @@ async function fetchDetail() {
 
 async function reportView() {
   try {
-    await reportCompetitionView(competition.value.id)
+    const res = await reportCompetitionView(competition.value.id)
+    if (res.data && competition.value) {
+      competition.value.viewCount = (competition.value.viewCount ?? 0) + 1
+    }
   } catch {
     // 浏览计数失败不影响详情展示
   }

@@ -175,7 +175,7 @@ public class CompetitionServiceImpl implements CompetitionService {
     }
 
     @Override
-    public void recordView(Long competitionId, Long userId, String clientIp) {
+    public boolean recordView(Long competitionId, Long userId, String clientIp) {
         String viewer = userId != null ? "u" + userId : "ip" + clientIp;
         String dedupKey = VIEW_DEDUP_PREFIX + competitionId + ":" + viewer;
         boolean firstView;
@@ -189,6 +189,7 @@ public class CompetitionServiceImpl implements CompetitionService {
         if (firstView) {
             self.incrementViewCount(competitionId);
         }
+        return firstView;
     }
 
     @Async("viewCountExecutor")

@@ -27,7 +27,7 @@ public interface CompetitionService {
     PageResult<Competition> getPublicPage(int page, int pageSize, String keyword, Integer level,
                                            Integer category, String sortBy);
 
-    void recordView(Long competitionId, Long userId, String clientIp);
+    boolean recordView(Long competitionId, Long userId, String clientIp);
 
     List<Competition> timeline();
 }
