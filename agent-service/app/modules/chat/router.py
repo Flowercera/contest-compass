@@ -15,7 +15,12 @@ def get_chat_service(
     http_request: Request,
     session: AsyncSession = Depends(get_session),
 ) -> ChatService:
-    return ChatService(session, http_request.app.state.agent)
+    return ChatService(
+        session,
+        http_request.app.state.agent,
+        request_method=http_request.method,
+        request_path=http_request.url.path,
+    )
 
 
 @router.post("", response_class=EventSourceResponse)

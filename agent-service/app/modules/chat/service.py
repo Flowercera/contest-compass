@@ -7,6 +7,7 @@ from app.core.exceptions import ApplicationError
 from app.core.logging import get_logger
 from app.modules.chat_thread.exceptions import ChatThreadNotFound
 from app.modules.chat_thread.repository import ChatThreadRepository
+from app.modules.error_log.service import record_error
 
 from .schema import ChatRequest
 
@@ -17,9 +18,17 @@ CHAT_TIMEOUT_MESSAGE = "AI 回复超时，请稍后重试"
 
 
 class ChatService:
-    def __init__(self, session: AsyncSession, agent: CompiledStateGraph):
+    def __init__(
+        self,
+        session: AsyncSession,
+        agent: CompiledStateGraph,
+        request_method: str | None = None,
+        request_path: str | None = None,
+    ):
         self.agent = agent
         self.repository = ChatThreadRepository(session)
+        self.request_method = request_method
+        self.request_path = request_path
 
     async def chat_stream(self, user_id: int, request: ChatRequest):
         """流式对话：先校验会话归属，再把模型输出逐段推给前端。"""
@@ -66,15 +75,17 @@ class ChatService:
                 error=exc.message,
             )
             yield ServerSentEvent(data=exc.message, event="error")
-        except TimeoutError:
+        except TimeoutError as exc:
             logger.warning(
                 "流式对话超时", user_id=user_id, thread_id=str(request.thread_id)
             )
+            await record_error(exc, self.request_method, self.request_path, 504)
             yield ServerSentEvent(data=CHAT_TIMEOUT_MESSAGE, event="error")
-        except Exception:
+        except Exception as exc:
             logger.exception(
                 "流式对话失败", user_id=user_id, thread_id=str(request.thread_id)
             )
+            await record_error(exc, self.request_method, self.request_path, 500)
             yield ServerSentEvent(data=CHAT_ERROR_MESSAGE, event="error")
 
         yield ServerSentEvent(data="END", event="done")
