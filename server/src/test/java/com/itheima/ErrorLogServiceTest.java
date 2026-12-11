@@ -67,6 +67,18 @@ class ErrorLogServiceTest {
         assertTrue(detail.getStackTrace().contains("IllegalStateException"));
     }
 
+    @Test
+    void overlong_request_path_is_truncated_and_recorded() {
+        String msg = "longpath-" + UUID.randomUUID();
+        String path = "/api/" + "a".repeat(600);
+
+        errorLogService.record(new IllegalStateException(msg), "GET", path, 500);
+
+        ErrorLog saved = findByMessage(msg);
+        assertNotNull(saved);
+        assertEquals(500, saved.getRequestPath().length());
+    }
+
     private ErrorLog findByMessage(String message) {
         return errorLogMapper.selectOne(new LambdaQueryWrapper<ErrorLog>()
                 .eq(ErrorLog::getMessage, message));

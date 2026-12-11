@@ -25,8 +25,10 @@ import java.time.LocalDateTime;
 public class ErrorLogServiceImpl implements ErrorLogService {
 
     private static final String SERVICE_NAME = "server";
+    private static final int EXCEPTION_TYPE_LIMIT = 200;
     private static final int MESSAGE_LIMIT = 1000;
     private static final int STACK_LIMIT = 8000;
+    private static final int REQUEST_PATH_LIMIT = 500;
 
     @Autowired
     private ErrorLogMapper errorLogMapper;
@@ -36,6 +38,9 @@ public class ErrorLogServiceImpl implements ErrorLogService {
 
     @Override
     public void record(Throwable throwable, String requestMethod, String requestPath, Integer statusCode) {
+        if (throwable == null) {
+            return;
+        }
         try {
             String exceptionType = throwable.getClass().getSimpleName();
             String rawMessage = throwable.getMessage() == null ? "" : throwable.getMessage();
@@ -43,11 +48,12 @@ public class ErrorLogServiceImpl implements ErrorLogService {
             errorLog.setFingerprint(ErrorFingerprint.of(
                     SERVICE_NAME, exceptionType, requestMethod, requestPath, rawMessage));
             errorLog.setService(SERVICE_NAME);
-            errorLog.setExceptionType(exceptionType);
+            errorLog.setExceptionType(truncate(exceptionType, EXCEPTION_TYPE_LIMIT));
             errorLog.setMessage(truncate(rawMessage, MESSAGE_LIMIT));
             errorLog.setStackTrace(stackTraceOf(throwable));
             errorLog.setRequestMethod(requestMethod);
-            errorLog.setRequestPath(requestPath);
+            // 列宽 500，超长 URI 不截断会导致整条报错写库失败而被吞掉
+            errorLog.setRequestPath(truncateNullable(requestPath, REQUEST_PATH_LIMIT));
             errorLog.setStatusCode(statusCode);
             errorLogMapper.upsert(errorLog);
         } catch (Exception e) {
@@ -141,6 +147,13 @@ public class ErrorLogServiceImpl implements ErrorLogService {
     private String truncate(String value, int max) {
         if (value == null) {
             return "";
+        }
+        return value.length() > max ? value.substring(0, max) : value;
+    }
+
+    private String truncateNullable(String value, int max) {
+        if (value == null) {
+            return null;
         }
         return value.length() > max ? value.substring(0, max) : value;
     }
