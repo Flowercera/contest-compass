@@ -6,8 +6,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * 与 agent-service 的 fingerprint 保持同一规则：
+ * 与 agent-service 的 fingerprint 保持同一规则（跨语言契约）：
  * sha256("${service}|${exceptionType}|${requestMethod} ${requestPath}|${message 首行}")
+ * <p>
+ * 首行：在首个 \r 或 \n 处截断；仅裁剪首尾 ASCII 空格与制表符；
+ * 按 Unicode 码点截断到 200 个（不是 UTF-16 单元）。
  */
 public final class ErrorFingerprint {
 
@@ -36,10 +39,32 @@ public final class ErrorFingerprint {
                 break;
             }
         }
-        String line = message.substring(0, end).trim();
-        return line.length() > MESSAGE_FIRST_LINE_LIMIT
-                ? line.substring(0, MESSAGE_FIRST_LINE_LIMIT)
-                : line;
+        String line = trimAsciiSpaceAndTab(message.substring(0, end));
+        return limitCodePoints(line, MESSAGE_FIRST_LINE_LIMIT);
+    }
+
+    private static String trimAsciiSpaceAndTab(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && isAsciiBlank(value.charAt(start))) {
+            start++;
+        }
+        while (end > start && isAsciiBlank(value.charAt(end - 1))) {
+            end--;
+        }
+        return value.substring(start, end);
+    }
+
+    private static boolean isAsciiBlank(char c) {
+        return c == ' ' || c == '\t';
+    }
+
+    private static String limitCodePoints(String value, int max) {
+        if (value.codePointCount(0, value.length()) <= max) {
+            return value;
+        }
+        int end = value.offsetByCodePoints(0, max);
+        return value.substring(0, end);
     }
 
     private static String safe(String value) {
