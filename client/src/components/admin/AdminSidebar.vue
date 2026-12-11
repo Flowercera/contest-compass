@@ -17,6 +17,12 @@
         <el-icon><List /></el-icon>
         <template #title>赛事管理</template>
       </el-menu-item>
+      <el-menu-item index="/admin/errors">
+        <el-badge :value="unreadCount" :max="99" :hidden="unreadCount === 0" :offset="[6, 0]">
+          <el-icon><Warning /></el-icon>
+        </el-badge>
+        <template #title>报错日志</template>
+      </el-menu-item>
     </el-menu>
   </div>
 </template>
@@ -24,12 +30,16 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Trophy, List } from '@element-plus/icons-vue'
+import { Trophy, List, Warning } from '@element-plus/icons-vue'
 
 defineProps({
   collapse: {
     type: Boolean,
     default: false
+  },
+  unreadCount: {
+    type: Number,
+    default: 0
   }
 })
 

@@ -1,7 +1,7 @@
 <template>
   <div class="admin-layout">
     <aside class="sidebar-wrapper hidden-xs">
-      <AdminSidebar />
+      <AdminSidebar :unread-count="unreadCount" />
     </aside>
     <el-drawer
       v-model="drawerVisible"
@@ -10,7 +10,7 @@
       :with-header="false"
       class="sidebar-drawer"
     >
-      <AdminSidebar @click="drawerVisible = false" />
+      <AdminSidebar :unread-count="unreadCount" @click="drawerVisible = false" />
     </el-drawer>
     <div class="main-wrapper">
       <AdminHeader @toggle-sidebar="drawerVisible = true" />
@@ -22,11 +22,38 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount, provide } from 'vue'
 import AdminSidebar from '@/components/admin/AdminSidebar.vue'
 import AdminHeader from '@/components/admin/AdminHeader.vue'
+import { getErrorLogUnreadCount } from '@/api/adminErrorLog'
+
+const UNREAD_POLL_INTERVAL = 60000
 
 const drawerVisible = ref(false)
+const unreadCount = ref(0)
+let unreadTimer = null
+
+async function refreshUnreadCount() {
+  if (document.hidden) return
+  try {
+    const res = await getErrorLogUnreadCount({ silent: true })
+    unreadCount.value = res.data || 0
+  } catch {
+    // 静默轮询失败不打扰管理员
+  }
+}
+
+// 报错日志页在标记已读后调用，立即刷新角标，无需等待下一轮轮询
+provide('refreshErrorLogUnread', refreshUnreadCount)
+
+onMounted(() => {
+  refreshUnreadCount()
+  unreadTimer = setInterval(refreshUnreadCount, UNREAD_POLL_INTERVAL)
+})
+
+onBeforeUnmount(() => {
+  clearInterval(unreadTimer)
+})
 </script>
 
 <style scoped>
