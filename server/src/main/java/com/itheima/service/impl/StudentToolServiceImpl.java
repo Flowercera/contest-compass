@@ -10,6 +10,7 @@ import com.itheima.mapper.UserFavoriteMapper;
 import com.itheima.pojo.Competition;
 import com.itheima.pojo.Notification;
 import com.itheima.pojo.UserFavorite;
+import com.itheima.service.ErrorLogService;
 import com.itheima.service.StudentToolService;
 import com.itheima.vo.FavoriteVO;
 import com.itheima.vo.NotificationPageVO;
@@ -32,6 +33,9 @@ public class StudentToolServiceImpl implements StudentToolService {
 
     @Autowired
     private NotificationMapper notificationMapper;
+
+    @Autowired
+    private ErrorLogService errorLogService;
 
     @Override
     public List<FavoriteVO> listFavorites(Long studentId) {
@@ -93,11 +97,17 @@ public class StudentToolServiceImpl implements StudentToolService {
     @Override
     @Scheduled(cron = "0 0 8 * * *")
     public int scanDeadlineReminders() {
-        int rows = notificationMapper.insertDeadlineReminders();
-        if (rows > 0) {
-            log.info("生成截止提醒站内信 {} 条", rows);
+        try {
+            int rows = notificationMapper.insertDeadlineReminders();
+            if (rows > 0) {
+                log.info("生成截止提醒站内信 {} 条", rows);
+            }
+            return rows;
+        } catch (RuntimeException e) {
+            log.error("生成截止提醒失败", e);
+            errorLogService.record(e, null, null, null);
+            throw e;
         }
-        return rows;
     }
 
     private LambdaQueryWrapper<UserFavorite> favoriteWrapper(Long studentId, Long competitionId) {
