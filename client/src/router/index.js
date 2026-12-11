@@ -61,6 +61,12 @@ const routes = [
         name: 'CompetitionEdit',
         component: () => import('@/views/admin/CompetitionForm.vue'),
         meta: { title: '编辑赛事' }
+      },
+      {
+        path: 'errors',
+        name: 'ErrorLogList',
+        component: () => import('@/views/admin/ErrorLogList.vue'),
+        meta: { title: '报错日志' }
       }
     ]
   }
