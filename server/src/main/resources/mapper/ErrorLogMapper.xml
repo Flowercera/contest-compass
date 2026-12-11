@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.mapper.ErrorLogMapper">
+
+    <insert id="upsert">
+        INSERT INTO portal.error_log (fingerprint, service, exception_type, message, stack_trace,
+                                      request_method, request_path, status_code)
+        VALUES (#{log.fingerprint}, #{log.service}, #{log.exceptionType}, #{log.message},
+                #{log.stackTrace,jdbcType=VARCHAR}, #{log.requestMethod,jdbcType=VARCHAR},
+                #{log.requestPath,jdbcType=VARCHAR}, #{log.statusCode,jdbcType=SMALLINT})
+        ON CONFLICT (fingerprint) DO UPDATE
+        SET occurrence_count = portal.error_log.occurrence_count + 1,
+            last_seen        = CURRENT_TIMESTAMP,
+            is_read          = FALSE,
+            stack_trace      = EXCLUDED.stack_trace
+    </insert>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*) FROM portal.error_log WHERE is_read = FALSE
+    </select>
+
+    <update id="markAllRead">
+        UPDATE portal.error_log SET is_read = TRUE WHERE is_read = FALSE
+    </update>
+
+    <delete id="deleteBefore">
+        DELETE FROM portal.error_log WHERE last_seen &lt; #{cutoff}
+    </delete>
+
+</mapper>
