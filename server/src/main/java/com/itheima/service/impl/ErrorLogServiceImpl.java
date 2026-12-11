@@ -28,6 +28,7 @@ public class ErrorLogServiceImpl implements ErrorLogService {
     private static final int EXCEPTION_TYPE_LIMIT = 200;
     private static final int MESSAGE_LIMIT = 1000;
     private static final int STACK_LIMIT = 8000;
+    private static final int REQUEST_METHOD_LIMIT = 10;
     private static final int REQUEST_PATH_LIMIT = 500;
 
     @Autowired
@@ -51,7 +52,7 @@ public class ErrorLogServiceImpl implements ErrorLogService {
             errorLog.setExceptionType(truncate(exceptionType, EXCEPTION_TYPE_LIMIT));
             errorLog.setMessage(truncate(rawMessage, MESSAGE_LIMIT));
             errorLog.setStackTrace(stackTraceOf(throwable));
-            errorLog.setRequestMethod(requestMethod);
+            errorLog.setRequestMethod(truncateNullable(requestMethod, REQUEST_METHOD_LIMIT));
             // 列宽 500，超长 URI 不截断会导致整条报错写库失败而被吞掉
             errorLog.setRequestPath(truncateNullable(requestPath, REQUEST_PATH_LIMIT));
             errorLog.setStatusCode(statusCode);

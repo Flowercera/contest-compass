@@ -28,6 +28,8 @@ public class ErrorLogController {
             @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
             @RequestParam(required = false)
             @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime) {
+        page = Math.max(page, 1);
+        pageSize = Math.min(Math.max(pageSize, 1), 100);
         return Result.success(errorLogService.pageQuery(
                 page, pageSize, service, keyword, unreadOnly, startTime, endTime));
     }
