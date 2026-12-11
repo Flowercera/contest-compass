@@ -149,6 +149,8 @@ const service = ref('')
 const keyword = ref('')
 const timeRange = ref(null)
 const unreadOnly = ref(false)
+// 已应用的筛选快照：仅 onSearch 时更新，静默刷新/分页一律沿用，避免半成品关键词生效
+const appliedFilters = ref({ service: '', keyword: '', timeRange: [], unreadOnly: false })
 const page = ref(1)
 const pageSize = 12
 const total = ref(0)
@@ -163,13 +165,14 @@ let mediaQuery = null
 let refreshTimer = null
 
 function buildParams() {
+  const filters = appliedFilters.value
   const params = { page: page.value, pageSize }
-  if (service.value) params.service = service.value
-  if (keyword.value) params.keyword = keyword.value
-  if (unreadOnly.value) params.unreadOnly = true
-  if (timeRange.value?.length === 2) {
-    params.startTime = timeRange.value[0]
-    params.endTime = timeRange.value[1]
+  if (filters.service) params.service = filters.service
+  if (filters.keyword) params.keyword = filters.keyword
+  if (filters.unreadOnly) params.unreadOnly = true
+  if (filters.timeRange?.length === 2) {
+    params.startTime = filters.timeRange[0]
+    params.endTime = filters.timeRange[1]
   }
   return params
 }
@@ -188,6 +191,12 @@ async function fetchList(silent = false) {
 }
 
 function onSearch() {
+  appliedFilters.value = {
+    service: service.value,
+    keyword: keyword.value,
+    timeRange: timeRange.value ? [...timeRange.value] : [],
+    unreadOnly: unreadOnly.value
+  }
   page.value = 1
   fetchList()
 }
@@ -222,6 +231,7 @@ async function onMarkAllRead() {
     await markAllErrorLogsRead()
     ElMessage.success('已全部标为已读')
     refreshUnread()
+    page.value = 1
     fetchList()
   } catch {
     // 错误提示已由拦截器统一处理
@@ -246,7 +256,7 @@ onMounted(() => {
   mediaQuery = window.matchMedia('(max-width: 767px)')
   isMobile.value = mediaQuery.matches
   mediaQuery.addEventListener('change', onMediaChange)
-  fetchList()
+  onSearch()
   refreshTimer = setInterval(() => {
     if (!document.hidden) fetchList(true)
   }, AUTO_REFRESH_INTERVAL)
