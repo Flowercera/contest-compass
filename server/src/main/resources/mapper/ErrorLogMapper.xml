@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itheima.mapper.ErrorLogMapper">
 
-    <insert id="upsert">
+    <insert id="upsert" timeout="2">
         INSERT INTO portal.error_log (fingerprint, service, exception_type, message, stack_trace,
                                       request_method, request_path, status_code)
         VALUES (#{log.fingerprint}, #{log.service}, #{log.exceptionType}, #{log.message},
