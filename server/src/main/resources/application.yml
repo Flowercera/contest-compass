@@ -41,3 +41,7 @@ student:
   register:
     # 演示模式固定验证码；接入真实邮件后移除
     fixed-code: ${STUDENT_REGISTER_FIXED_CODE:123456}
+
+error-log:
+  # 报错日志保留天数，每日 03:30 清理更早的记录
+  retention-days: ${ERROR_LOG_RETENTION_DAYS:30}
