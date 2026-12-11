@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -107,5 +108,22 @@ class ErrorLogApiTest {
         mockMvc.perform(get("/api/admin/error-logs/unread-count")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.data").value(0));
+    }
+
+    @Test
+    void client_errors_are_not_recorded() throws Exception {
+        errorLogService.markAllRead();
+        String token = adminToken();
+
+        mockMvc.perform(get("/api/admin/error-logs/not-a-number")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        mockMvc.perform(get("/api/public/definitely-not-a-route"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        assertEquals(0, errorLogService.unreadCount());
     }
 }
