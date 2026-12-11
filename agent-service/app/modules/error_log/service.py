@@ -10,8 +10,10 @@ from .repository import ErrorLogRepository
 logger = get_logger(__name__)
 
 SERVICE_NAME = "agent"
+EXCEPTION_TYPE_LIMIT = 200
 MESSAGE_LIMIT = 1000
 STACK_LIMIT = 8000
+REQUEST_PATH_LIMIT = 500
 WRITE_TIMEOUT_SECONDS = 3
 
 
@@ -30,11 +32,12 @@ async def record_error(
                 SERVICE_NAME, exception_type, request_method, request_path, raw_message
             ),
             "service": SERVICE_NAME,
-            "exception_type": exception_type,
+            "exception_type": exception_type[:EXCEPTION_TYPE_LIMIT],
             "message": raw_message[:MESSAGE_LIMIT],
             "stack_trace": "".join(traceback.format_exception(exc))[:STACK_LIMIT],
             "request_method": request_method,
-            "request_path": request_path,
+            # 列宽 500，超长 URI 不截断会导致整条报错写库失败而被吞掉
+            "request_path": request_path[:REQUEST_PATH_LIMIT] if request_path else None,
             "status_code": status_code,
         }
         async with asyncio.timeout(WRITE_TIMEOUT_SECONDS):
