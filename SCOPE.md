@@ -175,7 +175,7 @@ Spring Boot 8080 / FastAPI 8001 / Vue SPA / Nginx
 
 约定：
 
-- 两个 schema 各归各的写入方；agent 查询业务数据走 Spring Boot API，不跨 schema 直读
+- 两个 schema 各归各的写入方：Spring 独占写 `portal`，FastAPI 独占写 `agent`，互不写对方数据；agent 用独立连接（`PORTAL_DB_*`）直接只读查询 `portal.competition` / `portal.student`（仅 SELECT，不写 `portal` 表），不走 Spring API
 - 向量层基于 Milvus（LangChain `Milvus` VectorStore）：父块存 PostgreSQL、子块存 Milvus，dense + BM25 混合检索后由内置 rerank 重排
 - 部署用 `docker-compose` 一键起；资源目标 2核2G 可运行、4核8G 更舒适
 - 迁移要点：JDBC 驱动与 URL、DDL 方言（IDENTITY / TIMESTAMP / COMMENT ON）、`update_time` 改应用层维护、`LIKE` 改 `ILIKE`

@@ -17,7 +17,6 @@ from app.infra.portal_database import close_portal_database
 from app.modules.chat.router import router as chat_router
 from app.modules.chat_thread.models import ChatThread  # noqa: F401  确保模型注册到 metadata
 from app.modules.chat_thread.router import router as chat_thread_router
-from app.modules.competition.router import router as competition_router
 from app.modules.error_log.service import record_error
 
 configure_logging(settings.logging.level)
@@ -56,7 +55,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(competition_router)
 app.include_router(chat_thread_router)
 app.include_router(chat_router)
 

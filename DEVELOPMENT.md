@@ -255,8 +255,9 @@ flowchart TB
 
 ## 10. Agent 服务（M5）
 
-- FastAPI + LangGraph，路由前缀 `/api/v1`：`/chat`（SSE 流式）、`/chat-threads`（会话 CRUD）、`/competitions`。
+- FastAPI + LangGraph，路由前缀 `/api/v1`：`/chat`（SSE 流式）、`/chat-threads`（会话 CRUD）。
 - 鉴权：自行校验学生 JWT（`STUDENT_JWT_SECRET` 与门户一致），无学生 token 返回 401。
+- 数据访问：agent 与 Spring 共用 `competition_portal` 库——agent 用独立连接（`PORTAL_DB_*`）同库同表只读查询 `portal.competition` / `portal.student`（仅 SELECT，不写 `portal` 表，不走 Spring API）；会话 `chat_threads`、向量父块 `parent_chunks`、checkpoint 则写入独立的 `competition_agent` 库，Spring 不读取该库。
 - RAG：Milvus 父子块存储 + dense/稀疏混合检索 + rerank；分词开发用 standalone 的 `chinese`，生产 Milvus Lite 用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
 - 入库：`scripts/ingest_rag.py` 按 `competition.knowledge_file` 遍历已发布赛事，文档在 `docs/knowledge/`；生产用 `deploy.sh ingest`。
 - 环境变量注意：向量库连接用 `MILVUS_CONN_URI`，不要用 `MILVUS_URI`（pymilvus 会占用该变量）。
