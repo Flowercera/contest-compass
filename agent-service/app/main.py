@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -78,6 +79,24 @@ def handle_exception(request: Request, exc: ApplicationError):
     return JSONResponse(
         status_code=exc.status_code,
         content={"code": exc.code, "message": exc.message},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_exception(request: Request, exc: RequestValidationError):
+    logger.warning(f"请求参数校验失败, 请求路径: {request.url}, 错误: {exc.errors()}")
+    return JSONResponse(
+        status_code=422,
+        content={"code": "VALIDATION_ERROR", "message": "请求参数有误，请检查后重试"},
+    )
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_exception(request: Request, exc: Exception):
+    logger.exception(f"未处理异常, 请求路径: {request.url}")
+    return JSONResponse(
+        status_code=500,
+        content={"code": "INTERNAL_ERROR", "message": "服务暂时不可用，请稍后再试"},
     )
 
 

@@ -32,6 +32,14 @@ export function useChat({ onUnauthorized } = {}) {
       onUnauthorized?.()
       return
     }
+    if (reason?.name === 'TimeoutError') {
+      error.value = 'AI 回复超时，请稍后重试'
+      return
+    }
+    if (reason instanceof TypeError) {
+      error.value = '网络异常，请检查网络后重试'
+      return
+    }
     error.value = reason instanceof Error && reason.message ? reason.message : fallback
   }
 
@@ -225,6 +233,10 @@ export function useChat({ onUnauthorized } = {}) {
       onInterrupt(interrupt) {
         pendingInterrupt.value = interrupt
         removeEmptyAssistantMessage()
+      },
+      onError(message) {
+        removeEmptyAssistantMessage()
+        error.value = message || 'AI 服务暂时不可用，请稍后重试'
       }
     }
   }

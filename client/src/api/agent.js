@@ -14,6 +14,19 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 15000
+// 首字节要等意图识别 + 推荐 Agent 首次输出，给足余量；需小于 nginx 的 300s
+const STREAM_IDLE_TIMEOUT_MS = 120000
+
+// 把浏览器的底层网络异常转成用户看得懂的中文；用户主动停止（AbortError）原样抛出
+function friendlyFetchError(reason, timeoutMessage = '请求超时，请稍后重试') {
+  if (reason instanceof ApiError) return reason
+  if (reason?.name === 'AbortError') return reason
+  if (reason?.name === 'TimeoutError') return new ApiError(timeoutMessage, 0)
+  if (reason instanceof TypeError) return new ApiError('网络异常，请检查网络后重试', 0)
+  return new ApiError('服务暂时不可用，请稍后再试', 0)
+}
+
 // 学生 JWT 的唯一取值点，由 agent-service 验签后取 userId
 function currentToken() {
   const token = useStudentAuth().token
@@ -24,14 +37,21 @@ function currentToken() {
 }
 
 async function request(path, init = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${currentToken()}`,
-      ...init.headers
-    }
-  })
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  let response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${currentToken()}`,
+        ...init.headers
+      }
+    })
+  } catch (reason) {
+    throw friendlyFetchError(reason)
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => null)
     throw new ApiError(
@@ -74,38 +94,60 @@ export async function deleteChatThread(threadId) {
 }
 
 /**
- * 流式对话。handlers: { onMessage, onAdditionalInfo, onInterrupt }
+ * 流式对话。handlers: { onMessage, onAdditionalInfo, onInterrupt, onError }
  * 传入 signal 可中途停止（AbortController）。
  */
 export async function streamChat(threadId, input, handlers, signal) {
   if (USE_MOCK) return mockStream(threadId, input, handlers, signal)
 
-  const response = await fetch(`${API_BASE}/chat`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${currentToken()}`
-    },
-    body: JSON.stringify({ thread_id: threadId, ...input }),
-    signal
-  })
-  if (!response.ok || !response.body) {
-    const error = await response.json().catch(() => null)
-    throw new ApiError(
-      error?.detail ?? error?.message ?? '消息发送失败，请稍后重试',
-      response.status
-    )
+  // 内部 controller 用于空闲超时；与用户手动停止的 signal 合并
+  const controller = new AbortController()
+  const combinedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
+  let timedOut = false
+  let idleTimer = null
+  const resetIdleTimer = () => {
+    clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, STREAM_IDLE_TIMEOUT_MS)
   }
-  await readSseStream(response.body, handlers)
+
+  try {
+    resetIdleTimer()
+    const response = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${currentToken()}`
+      },
+      body: JSON.stringify({ thread_id: threadId, ...input }),
+      signal: combinedSignal
+    })
+    if (!response.ok || !response.body) {
+      const error = await response.json().catch(() => null)
+      throw new ApiError(
+        error?.detail ?? error?.message ?? '消息发送失败，请稍后重试',
+        response.status
+      )
+    }
+    await readSseStream(response.body, handlers, resetIdleTimer)
+  } catch (reason) {
+    if (timedOut) throw new ApiError('AI 回复超时，请稍后重试', 0)
+    throw friendlyFetchError(reason, 'AI 回复超时，请稍后重试')
+  } finally {
+    clearTimeout(idleTimer)
+  }
 }
 
-async function readSseStream(body, handlers) {
+async function readSseStream(body, handlers, onChunk) {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
   while (true) {
     const { value, done } = await reader.read()
     if (done) break
+    onChunk?.()
     buffer += decoder.decode(value, { stream: true })
     const parts = buffer.split(/\r?\n\r?\n/)
     buffer = parts.pop() ?? ''
@@ -123,6 +165,10 @@ function handleSseEvent(eventText, handlers) {
     .join('\n')
   if (!data) return
 
+  if (event === 'error') {
+    handlers.onError?.(parseSseMessage(data))
+    return
+  }
   if (event === 'message') {
     handlers.onMessage?.(parseSseMessage(data))
     return

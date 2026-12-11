@@ -28,6 +28,8 @@ class IntentRouter:
         model = init_chat_model(
             model=settings.llm.chat_model,
             api_key=settings.llm.api_key,
+            timeout=settings.llm.timeout_seconds,
+            max_retries=settings.llm.max_retries,
             extra_body={"thinking": {"type": "disabled"}},
         )
         # 给模型绑定结构化输出，让模型按照要求输出路由结果

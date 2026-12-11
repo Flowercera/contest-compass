@@ -1,9 +1,11 @@
+import asyncio
 from datetime import date
 
 from fastapi.encoders import jsonable_encoder
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.infra.portal_database import PortalSessionFactory
 from app.modules.competition.repository import CompetitionRepository
@@ -63,7 +65,9 @@ async def retriever_competition_doc(query: str, competition_id: int, k: int = 4)
     # 延迟导入，避免 Agent 初始化时连接 Milvus
     from app.rag import retriever
 
-    chunks = await retriever.retrieve(query, k, competition_id)
+    # 检索包含 embedding 与 Milvus 查询，超时后交由对话层统一兜底
+    async with asyncio.timeout(settings.rag.timeout_seconds):
+        chunks = await retriever.retrieve(query, k, competition_id)
     return [
         f"section_path: {chunk.section_path}\ncontent: {chunk.content}"
         for chunk in chunks

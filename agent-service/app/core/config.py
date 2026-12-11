@@ -96,6 +96,8 @@ class LLMSettings(EnvSettings):
     chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-v4-flash")
     dashscope_api_key: str = Field(alias="DASHSCOPE_API_KEY")
     dashscope_base_url: str | None = Field(alias="DASHSCOPE_BASE_URL", default=None)
+    timeout_seconds: float = Field(alias="LLM_TIMEOUT_SECONDS", default=60)
+    max_retries: int = Field(alias="LLM_MAX_RETRIES", default=1)
 
 
 class LoggingSettings(EnvSettings):
@@ -113,6 +115,7 @@ class RAGSettings(EnvSettings):
     milvus_host: str = Field(alias="MILVUS_HOST", default="127.0.0.1")
     milvus_port: int = Field(alias="MILVUS_PORT", default=19530)
     collection_name: str = Field(alias="MILVUS_COLLECTION", default="competition_materials")
+    timeout_seconds: float = Field(alias="RAG_TIMEOUT_SECONDS", default=20)
 
     @computed_field
     @property
