@@ -12,7 +12,8 @@ request.interceptors.request.use(config => {
 request.interceptors.response.use(
   res => {
     if (res.data.code === 0) {
-      ElMessage.error(res.data.msg)
+      // 静默请求（如未读角标轮询）不弹错误提示
+      if (!res.config.silent) ElMessage.error(res.data.msg)
       return Promise.reject(res.data.msg)
     }
     return res.data
@@ -22,7 +23,10 @@ request.interceptors.response.use(
       localStorage.removeItem('token')
       window.location.href = '/admin/login'
     }
-    ElMessage.error(err.response?.data?.msg || '请求失败')
+    // 静默请求（如列表自动刷新）失败时不打扰管理员
+    if (!err.config?.silent) {
+      ElMessage.error(err.response?.data?.msg || '请求失败')
+    }
     return Promise.reject(err)
   }
 )
