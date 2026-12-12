@@ -123,3 +123,29 @@ END $$;
 INSERT INTO portal.student (email, password, nickname, major, grade, education)
 VALUES ('student@example.com', '$2a$10$ivBKi9KNWHZpyzgIqgNzV.b3nsg3F5zBo6WBVLpRIyr.PFp5rorcq', '测试学生', '计算机科学与技术', '24级', '本科生')
 ON CONFLICT (email) DO NOTHING;
+
+-- ---------------------------------------------------------------------------
+-- 演示更新日志（仅当 changelog 表为空时插入，可重复执行）
+-- ---------------------------------------------------------------------------
+DO $$
+BEGIN
+    IF (SELECT COUNT(*) FROM portal.changelog) = 0 THEN
+        INSERT INTO portal.changelog (title, content, release_date, status, publish_time)
+        VALUES
+        (
+            '个人资料与 AI 升级',
+            E'新增「我的资料」：可在「我的」页编辑昵称、专业、年级、身份和「我的现状」\nAI 助手升级：能感知当前时间，按年级和身份准确判断在读阶段，如「24级本科生现在大三上」',
+            DATE '2026-12-12', 1, CURRENT_TIMESTAMP
+        ),
+        (
+            '更新日志上线',
+            E'顶栏新增「更新日志」入口，可查看本站的功能更新\n按月份归档展示往期更新',
+            DATE '2026-12-12', 1, CURRENT_TIMESTAMP
+        ),
+        (
+            '邮箱注册与 AI 背景',
+            E'注册登录改为邮箱 + 验证码\nAI 顾问可按需了解你的专业和年级，给出更贴合的推荐',
+            DATE '2026-12-09', 1, CURRENT_TIMESTAMP
+        );
+    END IF;
+END $$;

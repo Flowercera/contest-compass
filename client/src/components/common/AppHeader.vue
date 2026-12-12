@@ -9,6 +9,7 @@
       <nav class="nav-links hidden-xs">
         <router-link to="/" class="nav-link" exact-active-class="active">首页</router-link>
         <router-link to="/timeline" class="nav-link" active-class="active">时间线</router-link>
+        <router-link to="/changelog" class="nav-link" active-class="active">更新日志</router-link>
         <router-link to="/assistant" class="nav-link nav-link--ai" active-class="active">
           <el-icon><MagicStick /></el-icon>
           AI 助手
@@ -42,6 +43,7 @@
       <div class="drawer-links">
         <router-link to="/" class="drawer-link" @click="drawerVisible = false">首页</router-link>
         <router-link to="/timeline" class="drawer-link" @click="drawerVisible = false">时间线</router-link>
+        <router-link to="/changelog" class="drawer-link" @click="drawerVisible = false">更新日志</router-link>
         <router-link to="/assistant" class="drawer-link" @click="drawerVisible = false">
           AI 赛事助手
         </router-link>

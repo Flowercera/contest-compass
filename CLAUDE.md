@@ -6,6 +6,8 @@
 
 **进度**：按 `SCOPE.md` 执行重构，**M1–M6 已全部完成**。M6 于 2026-12-10 上线 **https://competition-portal.me**（野草云香港 2C2G + 本地构建上传 + Milvus Lite + Let's Encrypt），生产步骤见 `deploy/README.md`。已完成功能：免登录浏览、站长后台、学生邮箱注册登录（独立 JWT）、收藏与站内信截止提醒（每日 08:00，提前 3 天，`dedup_key` 幂等）、AI 顾问（学生 JWT 验签 + Milvus RAG）。参赛进度功能已按需求砍掉。管理端 `/admin` 与 `/api/admin/` 由 nginx 按 `.env.prod` 的 `ADMIN_ALLOW_IPS` 做来源 IP 白名单。
 
+**增量上线（2026-12-12）**：在 M6 基础上发布一轮迭代，生产已执行 `migrate_user_management.sql`、`migrate_add_changelog.sql`。新增：用户管理（学生端"我的"页编辑资料与"我的现状"，管理端 `/admin/users` 列表与启用/禁用，禁用双端拦截）；管理端报错日志列表（`/admin/errors`）；更新日志（管理端 `/admin/changelogs` 新建草稿 / 发布 / 改回草稿 / 编辑 / 删除，公开 `/changelog` 读 `/api/public/changelogs` 仅展示已发布内容，按月归档，本月主题蓝、往月灰）；学生年级/身份规范化（年级统一为 `XX级`、新增 `education` 身份字段，注册与资料编辑改为下拉选择）；AI 顾问每次调用前经 `dynamic_prompt` 注入北京时间，并在工具侧按 `grade + education + 当前时间` 推算 `current_stage`（在读年级与学期），避免模型自行算术。
+
 ## 技术栈
 
 - 后端 `server/`：Spring Boot 3.4.1 + Java 17 + MyBatis-Plus 3.5.9 + PostgreSQL 17 + Redis
@@ -52,7 +54,7 @@ bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 - 外链（`official_url` / `signup_url`）只允许 `http/https`，前端 `target="_blank"` 必须带 `rel="noopener noreferrer"`。
 - `application-local.yml` 含真实密钥，已被 gitignore，**不要提交也不要复制内容到其他文件**。
 - 管理员与学生密码均使用 BCrypt（`spring-security-crypto`，未引入完整 Spring Security）；历史 MD5 管理员密码在首次登录成功后自动升级为 BCrypt。
-- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql` 等），`init.sql` 只在空卷首次执行。`migrate_user_management.sql`（新增 `status`、`self_description`、`education`）须在发布新版 server/agent 前执行。
+- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql`、`migrate_add_changelog.sql` 等），`init.sql` 只在空卷首次执行。`migrate_user_management.sql`（新增 `status`、`self_description`、`education`）须在发布新版 server/agent 前执行。
 - 生产拓扑在 `deploy/docker-compose.prod.yml`：Nginx（唯一暴露 80/443）+ server + agent-service + PostgreSQL（`competition_portal` 与 `competition_agent` 两库）+ Redis。不要部署 etcd/minio/milvus standalone。
 - 生产向量库为 **Milvus Lite**：agent 通过 `MILVUS_CONN_URI=/data/milvus_lite.db` 使用本地文件（不要用 `MILVUS_URI`，pymilvus 会占用该变量）。BM25 分词器用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
 - 后端 Redis 连接与 CORS 走环境变量（`REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`、`CORS_ORIGINS`）；agent 的 CORS 同样读 `CORS_ORIGINS`。

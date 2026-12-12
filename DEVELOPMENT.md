@@ -148,7 +148,13 @@ flowchart TB
 | `user_favorite` | `id / user_id / competition_id / create_time`，唯一约束 `(user_id, competition_id)` |
 | `notification` | `id / user_id / competition_id / title / content / type / is_read / dedup_key / create_time`，`dedup_key` 唯一，值 `u{userId}:c{competitionId}:d{date}:t{type}` |
 
-迁移脚本在 `server/src/main/resources/sql/`：`init.sql` 只在空卷首次执行；已初始化的库按需手工执行 `migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql` 等（均幂等）。`migrate_user_management.sql` 增加 `status`、`self_description`、`education`，须在发布新版 server/agent 前执行。
+### 更新日志
+
+| 表 | 字段 |
+|---|---|
+| `changelog` | `id / title / content（每行一条要点） / release_date / status / publish_time / create_time / update_time`，`status`：0 草稿 / 1 已发布；公开接口只返回已发布（1），按 `release_date DESC` 排序 |
+
+迁移脚本在 `server/src/main/resources/sql/`：`init.sql` 只在空卷首次执行；已初始化的库按需手工执行 `migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql`、`migrate_add_changelog.sql` 等（均幂等）。`migrate_user_management.sql` 增加 `status`、`self_description`、`education`，须在发布新版 server/agent 前执行；`migrate_add_changelog.sql` 新建 `changelog` 表并预置历史更新。
 
 ## 7. 赛事状态机
 
@@ -190,6 +196,12 @@ flowchart TB
 | DELETE | /api/admin/competitions/{id} | 删除 |
 | GET | /api/admin/students | 学生分页列表，支持 keyword（邮箱/昵称）/status 筛选 |
 | PUT | /api/admin/students/{id}/status | 启用 / 禁用学生（body `{status}`：1 启用 / 0 禁用） |
+| GET | /api/admin/changelogs | 更新日志分页，支持 keyword（标题）/status 筛选 |
+| GET | /api/admin/changelogs/{id} | 更新日志详情（含草稿） |
+| POST | /api/admin/changelogs | 新建（初始草稿） |
+| PUT | /api/admin/changelogs/{id} | 编辑标题/内容/发布日期（保存后回到草稿） |
+| PUT | /api/admin/changelogs/{id}/status | 发布 / 改回草稿（body `{status}`：1 发布 / 0 草稿） |
+| DELETE | /api/admin/changelogs/{id} | 删除 |
 
 公开端（免登录）：
 
@@ -199,6 +211,7 @@ flowchart TB
 | GET | /api/public/competitions/{id} | 公开详情（1/2 之外返回“赛事不存在”） |
 | POST | /api/public/competitions/{id}/view | 上报浏览量（登录学生按用户去重，否则按 IP） |
 | GET | /api/public/competitions/timeline | 按截止日期升序的时间线 |
+| GET | /api/public/changelogs | 已发布的更新日志，按 `release_date` 倒序（不分页） |
 
 学生端（除注册/登录/发码外均需学生 Bearer token）：
 
@@ -239,10 +252,15 @@ flowchart TB
 | `/` | HomePage（列表 / 筛选 / 排序） | 无 |
 | `/detail/:id` | CompetitionDetail | 无 |
 | `/timeline` | TimelinePage | 无 |
+| `/changelog` | ChangelogPage（更新日志，读 `/api/public/changelogs`，按月份归档，本月蓝、往月灰） | 无 |
 | `/my` | MyPage（收藏 / 站内信 / 个人资料） | `requiresStudent` |
 | `/admin/login` | AdminLogin | 无 |
 | `/admin/competitions` | 管理列表 | `requiresAuth` |
 | `/admin/competitions/new`、`/admin/competitions/:id/edit` | 赛事表单 | `requiresAuth` |
+| `/admin/errors` | 报错日志列表 | `requiresAuth` |
+| `/admin/users` | 用户管理（学生列表 / 启用禁用） | `requiresAuth` |
+| `/admin/changelogs` | 更新日志列表（草稿 / 已发布） | `requiresAuth` |
+| `/admin/changelogs/new`、`/admin/changelogs/:id/edit` | 更新日志表单 | `requiresAuth` |
 
 展示页不设全局登录拦截；`requiresStudent` 未登录时回首页并带 `?login=student&redirect=` 弹出登录框。
 

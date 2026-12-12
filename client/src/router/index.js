@@ -21,6 +21,12 @@ const routes = [
     meta: { title: '时间线' }
   },
   {
+    path: '/changelog',
+    name: 'Changelog',
+    component: () => import('@/views/public/ChangelogPage.vue'),
+    meta: { title: '更新日志' }
+  },
+  {
     path: '/my',
     name: 'My',
     component: () => import('@/views/public/MyPage.vue'),
@@ -73,6 +79,24 @@ const routes = [
         name: 'StudentList',
         component: () => import('@/views/admin/StudentList.vue'),
         meta: { title: '用户管理' }
+      },
+      {
+        path: 'changelogs',
+        name: 'ChangelogListAdmin',
+        component: () => import('@/views/admin/ChangelogList.vue'),
+        meta: { title: '更新日志' }
+      },
+      {
+        path: 'changelogs/new',
+        name: 'ChangelogNew',
+        component: () => import('@/views/admin/ChangelogForm.vue'),
+        meta: { title: '新建更新日志' }
+      },
+      {
+        path: 'changelogs/:id/edit',
+        name: 'ChangelogEdit',
+        component: () => import('@/views/admin/ChangelogForm.vue'),
+        meta: { title: '编辑更新日志' }
       }
     ]
   }

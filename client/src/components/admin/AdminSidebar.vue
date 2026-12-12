@@ -27,6 +27,10 @@
         <el-icon><User /></el-icon>
         <template #title>用户管理</template>
       </el-menu-item>
+      <el-menu-item index="/admin/changelogs">
+        <el-icon><Document /></el-icon>
+        <template #title>更新日志</template>
+      </el-menu-item>
     </el-menu>
   </div>
 </template>
@@ -34,7 +38,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Trophy, List, Warning, User } from '@element-plus/icons-vue'
+import { Trophy, List, Warning, User, Document } from '@element-plus/icons-vue'
 
 defineProps({
   collapse: {
