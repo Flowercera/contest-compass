@@ -29,7 +29,8 @@ request.interceptors.response.use(
     if (err.response?.status === 401) {
       // 只清理学生登录态，管理端 token 不受影响
       localStorage.removeItem('studentAuth')
-      ElMessage.error('登录已过期，请重新登录')
+      // 优先展示后端消息（如“账号已被禁用”），否则兜底登录过期
+      ElMessage.error(err.response?.data?.msg || '登录已过期，请重新登录')
       window.location.href = '/?login=student'
       return Promise.reject(err)
     }

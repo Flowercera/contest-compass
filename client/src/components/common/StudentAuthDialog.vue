@@ -107,7 +107,14 @@
             <el-input v-model="registerForm.major" size="large" maxlength="100" />
           </el-form-item>
           <el-form-item label="年级" prop="grade">
-            <el-input v-model="registerForm.grade" size="large" maxlength="20" />
+            <el-select v-model="registerForm.grade" size="large" placeholder="请选择年级" style="width: 100%">
+              <el-option v-for="g in GRADE_OPTIONS" :key="g" :label="g" :value="g" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="身份" prop="education">
+            <el-select v-model="registerForm.education" size="large" placeholder="请选择身份" style="width: 100%">
+              <el-option v-for="e in EDUCATION_OPTIONS" :key="e" :label="e" :value="e" />
+            </el-select>
           </el-form-item>
           <el-button
             type="primary"
@@ -130,6 +137,7 @@ import { ElMessage } from 'element-plus'
 import { ChatDotRound, Lock, Postcard, Message } from '@element-plus/icons-vue'
 import { useStudentAuth } from '@/store/studentAuth'
 import { sendEmailCode } from '@/api/student'
+import { GRADE_OPTIONS, EDUCATION_OPTIONS } from '@/utils/student'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false }
@@ -156,7 +164,8 @@ const registerForm = reactive({
   password: '',
   confirmPassword: '',
   major: '',
-  grade: ''
+  grade: '',
+  education: ''
 })
 
 const loginRules = {
@@ -195,7 +204,8 @@ const registerRules = {
     }
   ],
   major: [{ required: true, message: '请输入专业', trigger: 'blur' }],
-  grade: [{ required: true, message: '请输入年级', trigger: 'blur' }]
+  grade: [{ required: true, message: '请选择年级', trigger: 'change' }],
+  education: [{ required: true, message: '请选择身份', trigger: 'change' }]
 }
 
 const isRegister = computed(() => mode.value === 'register')
@@ -271,7 +281,8 @@ async function submitRegister() {
       nickname: registerForm.nickname.trim(),
       password: registerForm.password,
       major: registerForm.major.trim(),
-      grade: registerForm.grade.trim()
+      grade: registerForm.grade,
+      education: registerForm.education
     })
     ElMessage.success('注册成功')
     visible.value = false

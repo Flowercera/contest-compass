@@ -12,3 +12,10 @@ class Unauthorized(ApplicationError):
     status_code: int = 401
     code: str = "UNAUTHORIZED"
     message: str = "未登录或登录已过期"
+
+
+class DisabledAccount(Unauthorized):
+    """学生账号已被管理员禁用"""
+
+    code: str = "ACCOUNT_DISABLED"
+    message: str = "账号已被禁用"

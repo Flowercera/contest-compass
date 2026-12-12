@@ -2,10 +2,13 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, Header
+from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.exceptions import Unauthorized
+from app.core.exceptions import DisabledAccount, Unauthorized
 from app.core.logging import get_logger
+from app.infra.portal_database import PortalSessionFactory
+from app.modules.student.models import Student
 
 logger = get_logger(__name__)
 
@@ -13,8 +16,8 @@ logger = get_logger(__name__)
 ALGORITHMS = ("HS256", "HS384", "HS512")
 
 
-def get_current_student(authorization: str | None = Header(default=None)) -> int:
-    """校验 Spring 签发的学生 JWT，返回学生 ID。"""
+async def get_current_student(authorization: str | None = Header(default=None)) -> int:
+    """校验 Spring 签发的学生 JWT 并核对账号状态，返回学生 ID。"""
     if not authorization or not authorization.startswith("Bearer "):
         raise Unauthorized
 
@@ -40,7 +43,19 @@ def get_current_student(authorization: str | None = Header(default=None)) -> int
     user_id = payload.get("userId")
     if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
         raise Unauthorized
+
+    # 与 Spring 学生接口保持一致：禁用账号立即失效
+    status = await _load_status(user_id)
+    if status is None:
+        raise Unauthorized
+    if status != 1:
+        raise DisabledAccount
     return user_id
+
+
+async def _load_status(user_id: int) -> int | None:
+    async with PortalSessionFactory() as session:
+        return await session.scalar(select(Student.status).where(Student.id == user_id))
 
 
 CurrentStudent = Annotated[int, Depends(get_current_student)]

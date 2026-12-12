@@ -51,6 +51,9 @@ bash deploy/deploy.sh restore portal.dump
 #   docker exec -i competition-portal-postgres psql -U postgres -d competition_portal \
 #     < server/src/main/resources/sql/migrate_email_login.sql
 # 执行前先备份，并确认除演示账号外没有其他需要保留的学生账号。
+# 用户管理功能（student.status / self_description / education）迁移，须在发布新版 server/agent 前执行：
+#   docker exec -i competition-portal-postgres psql -U postgres -d competition_portal \
+#     < server/src/main/resources/sql/migrate_user_management.sql
 ```
 
 > 注册当前为演示模式：验证码固定（配置项 `student.register.fixed-code`，默认 `123456`，可用环境变量 `STUDENT_REGISTER_FIXED_CODE` 覆盖），不真实发信，发码接口会返回该验证码；正式开放注册前需接入真实邮件。

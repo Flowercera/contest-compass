@@ -99,6 +99,53 @@
             </div>
           </div>
         </el-tab-pane>
+
+        <el-tab-pane label="个人资料" name="profile">
+          <div v-loading="loading.profile" class="tab-body">
+            <el-form
+              ref="profileFormRef"
+              :model="profileForm"
+              :rules="profileRules"
+              label-width="96px"
+              class="profile-form"
+            >
+              <el-form-item label="邮箱">
+                <el-input :model-value="profileForm.email" disabled />
+              </el-form-item>
+              <el-form-item label="昵称" prop="nickname">
+                <el-input v-model="profileForm.nickname" maxlength="20" show-word-limit />
+              </el-form-item>
+              <el-form-item label="专业" prop="major">
+                <el-input v-model="profileForm.major" maxlength="100" />
+              </el-form-item>
+              <el-form-item label="年级" prop="grade">
+                <el-select v-model="profileForm.grade" placeholder="请选择年级" style="width: 100%">
+                  <el-option v-for="g in gradeOptions" :key="g" :label="g" :value="g" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="身份" prop="education">
+                <el-select v-model="profileForm.education" placeholder="请选择身份" style="width: 100%">
+                  <el-option v-for="e in EDUCATION_OPTIONS" :key="e" :label="e" :value="e" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="我的现状" prop="selfDescription">
+                <el-input
+                  v-model="profileForm.selfDescription"
+                  type="textarea"
+                  :rows="5"
+                  maxlength="500"
+                  show-word-limit
+                  placeholder="例如：计算机专业大三，正在准备信息安全类竞赛，想冲刺互联网公司……AI 推荐赛事时会参考这里的内容"
+                />
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" :loading="savingProfile" @click="onSaveProfile">
+                  保存
+                </el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+        </el-tab-pane>
       </el-tabs>
     </main>
 
@@ -107,7 +154,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '@/components/common/AppHeader.vue'
@@ -118,9 +165,12 @@ import {
   removeFavorite,
   getNotifications,
   markNotificationRead,
-  markAllNotificationsRead
+  markAllNotificationsRead,
+  getProfile,
+  updateProfile
 } from '@/api/student'
 import { levelMap, levelColors, categoryMap } from '@/utils/contest'
+import { GRADE_OPTIONS, EDUCATION_OPTIONS } from '@/utils/student'
 
 const router = useRouter()
 const auth = useStudentAuth()
@@ -133,7 +183,29 @@ const notificationTotal = ref(0)
 const unreadCount = ref(0)
 const notificationPage = ref(1)
 
-const loading = reactive({ favorites: false, notifications: false })
+const loading = reactive({ favorites: false, notifications: false, profile: false })
+
+const profileFormRef = ref(null)
+const savingProfile = ref(false)
+const profileForm = reactive({
+  email: '',
+  nickname: '',
+  major: '',
+  grade: '',
+  education: '',
+  selfDescription: ''
+})
+// 兼容旧数据：历史年级值（如“大二”）不在枚举中时，临时保留为可选项供用户重选
+const gradeOptions = computed(() => {
+  const value = profileForm.grade
+  return value && !GRADE_OPTIONS.includes(value) ? [value, ...GRADE_OPTIONS] : GRADE_OPTIONS
+})
+const profileRules = {
+  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+  major: [{ required: true, message: '请输入专业', trigger: 'blur' }],
+  grade: [{ required: true, message: '请选择年级', trigger: 'change' }],
+  education: [{ required: true, message: '请选择身份', trigger: 'change' }]
+}
 
 function formatTime(value) {
   if (!value) return ''
@@ -220,9 +292,54 @@ async function onMarkAllRead() {
   }
 }
 
+async function loadProfile() {
+  loading.profile = true
+  try {
+    const res = await getProfile()
+    const data = res.data || {}
+    profileForm.email = data.email || ''
+    profileForm.nickname = data.nickname || ''
+    profileForm.major = data.major || ''
+    profileForm.grade = data.grade || ''
+    profileForm.education = data.education || ''
+    profileForm.selfDescription = data.selfDescription || ''
+  } catch {
+    // 拦截器已提示
+  } finally {
+    loading.profile = false
+  }
+}
+
+async function onSaveProfile() {
+  if (!profileFormRef.value) return
+  try {
+    await profileFormRef.value.validate()
+  } catch {
+    return
+  }
+  savingProfile.value = true
+  try {
+    const res = await updateProfile({
+      nickname: profileForm.nickname,
+      major: profileForm.major,
+      grade: profileForm.grade,
+      education: profileForm.education,
+      selfDescription: profileForm.selfDescription
+    })
+    const data = res.data || {}
+    auth.updateUser({ nickname: data.nickname || profileForm.nickname })
+    ElMessage.success('资料已保存')
+  } catch {
+    // 拦截器已提示
+  } finally {
+    savingProfile.value = false
+  }
+}
+
 onMounted(() => {
   loadFavorites()
   loadNotifications()
+  loadProfile()
 })
 </script>
 
@@ -365,6 +482,11 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   margin-top: 16px;
+}
+
+.profile-form {
+  max-width: 640px;
+  padding-top: 8px;
 }
 
 @media (max-width: 767px) {

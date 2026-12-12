@@ -12,4 +12,6 @@ async def get_profile(user_id: int) -> dict[str, str]:
     return {
         "major": student.major or "",
         "grade": student.grade or "",
+        "education": student.education or "",
+        "self_description": student.self_description or "",
     }

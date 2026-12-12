@@ -20,6 +20,9 @@ public class Student implements Serializable {
     private String nickname;
     private String major;
     private String grade;
+    private String education;
+    private Integer status;
+    private String selfDescription;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.INSERT_UPDATE)

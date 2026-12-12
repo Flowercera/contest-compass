@@ -53,6 +53,7 @@ public class StudentAuthServiceImpl implements StudentAuthService {
         student.setNickname(dto.getNickname().trim());
         student.setMajor(dto.getMajor().trim());
         student.setGrade(dto.getGrade().trim());
+        student.setEducation(dto.getEducation().trim());
 
         try {
             studentMapper.insert(student);
@@ -68,6 +69,10 @@ public class StudentAuthServiceImpl implements StudentAuthService {
                 new LambdaQueryWrapper<Student>().eq(Student::getEmail, normalizeEmail(dto.getEmail())));
         if (student == null || !passwordEncoder.matches(dto.getPassword(), student.getPassword())) {
             throw new BusinessException("邮箱或密码错误");
+        }
+        // 密码正确后再校验状态，避免通过错误信息泄露账号是否存在
+        if (student.getStatus() == null || student.getStatus() != 1) {
+            throw new BusinessException("账号已被禁用");
         }
         return buildLoginResult(student);
     }

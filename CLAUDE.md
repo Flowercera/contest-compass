@@ -44,13 +44,15 @@ bash deploy/deploy.sh update            # 配置变更：git pull + 重启服务
 - 接口前缀 `/api/admin/**` 需要管理端 Bearer JWT（登录除外），`/api/student/**` 需要学生 Bearer JWT（注册/登录除外），`/api/public/**` 公开。两套 token claim 不同（`adminId` vs `userId + tokenType=student`），且使用**不同签名密钥**（管理端 `jwt.secret`、学生端 `jwt.student-secret`），不可互相冒用。agent-service 仅持有学生密钥、自行验签，不具备伪造管理端凭证的能力。
 - 学生登录态存 localStorage `studentAuth`，请求走 `api/studentRequest.js`；管理端登录态存 `token`，两者严格隔离。
 - 角色：**站长单人维护**，已取消编辑员/审核员双角色；`admin.role` 字段保留但不再参与鉴权与前端展示。
+- **用户状态与"我的现状"**：`student.status` 1 启用 / 0 禁用；禁用后在 `/api/student/**`（`TokenFilter`）与 agent 对话（`auth` 依赖）双侧生效，被禁用用户登录也被拒。`student.self_description` 是学生自填的"我的现状"（≤500 字），agent 只读（`query_student_profile` 返回）、不写。管理端用户列表在 `/admin/users`。
+- **年级与身份**：`student.grade` 统一为"XX级"（入学年份后两位，如 24级），`student.education` 为 本科生 / 研究生 / 专科生，二者共同决定在读阶段。agent 的 `query_student_profile` 返回程序算好的 `current_stage`（如"大三年级上学期（大三上）"），不要改回让模型自行推算。system prompt 由 `dynamic_prompt` 中间件在每次模型调用前注入北京时间（`Asia/Shanghai`），不要改回 `create_agent(system_prompt=...)` 的静态字符串。
 - **登录边界**：赛事展示页面（`/`、`/detail/:id`、`/timeline`）完全免登录；工具化功能（收藏/进度/站内信）与 agent（`/assistant`）需要学生登录。不要加全局路由守卫或全局登录拦截。
 - 修改状态机需同步：`state-machine.mmd`、`CompetitionServiceImpl`、前端 `src/utils/contest.js` 和 `CompetitionList.vue`。
 - 赛事知识库：`competition.knowledge_file` 由站长在后台填写，只存 `agent-service/docs/knowledge` 下的 `.md` 文件名；agent 的 RAG 入库按该字段遍历已发布赛事，为空表示暂无详细资料。
 - 外链（`official_url` / `signup_url`）只允许 `http/https`，前端 `target="_blank"` 必须带 `rel="noopener noreferrer"`。
 - `application-local.yml` 含真实密钥，已被 gitignore，**不要提交也不要复制内容到其他文件**。
 - 管理员与学生密码均使用 BCrypt（`spring-security-crypto`，未引入完整 Spring Security）；历史 MD5 管理员密码在首次登录成功后自动升级为 BCrypt。
-- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql` 等），`init.sql` 只在空卷首次执行。
+- 已初始化的数据库需要手工执行对应迁移脚本（`migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql` 等），`init.sql` 只在空卷首次执行。`migrate_user_management.sql`（新增 `status`、`self_description`、`education`）须在发布新版 server/agent 前执行。
 - 生产拓扑在 `deploy/docker-compose.prod.yml`：Nginx（唯一暴露 80/443）+ server + agent-service + PostgreSQL（`competition_portal` 与 `competition_agent` 两库）+ Redis。不要部署 etcd/minio/milvus standalone。
 - 生产向量库为 **Milvus Lite**：agent 通过 `MILVUS_CONN_URI=/data/milvus_lite.db` 使用本地文件（不要用 `MILVUS_URI`，pymilvus 会占用该变量）。BM25 分词器用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
 - 后端 Redis 连接与 CORS 走环境变量（`REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`、`CORS_ORIGINS`）；agent 的 CORS 同样读 `CORS_ORIGINS`。

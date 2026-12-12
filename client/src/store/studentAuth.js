@@ -39,6 +39,14 @@ export const useStudentAuth = defineStore('studentAuth', {
       this.session = { token: data.token, user: data.user }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.session))
     },
+    updateUser(partial) {
+      if (!this.session) return
+      this.session = {
+        ...this.session,
+        user: { ...this.session.user, ...partial }
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.session))
+    },
     logout() {
       this.session = null
       localStorage.removeItem(STORAGE_KEY)

@@ -144,11 +144,11 @@ flowchart TB
 
 | 表 | 字段 |
 |---|---|
-| `student` | `id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / create_time / update_time` |
+| `student` | `id / email(UNIQUE) / password(BCrypt) / nickname / major / grade / education / status / self_description / create_time / update_time`，`status`：1 启用 / 0 禁用；`grade` 为“XX级”（入学年份后两位，如 24级），`education`：本科生 / 研究生 / 专科生 |
 | `user_favorite` | `id / user_id / competition_id / create_time`，唯一约束 `(user_id, competition_id)` |
 | `notification` | `id / user_id / competition_id / title / content / type / is_read / dedup_key / create_time`，`dedup_key` 唯一，值 `u{userId}:c{competitionId}:d{date}:t{type}` |
 
-迁移脚本在 `server/src/main/resources/sql/`：`init.sql` 只在空卷首次执行；已初始化的库按需手工执行 `migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql` 等（均幂等）。
+迁移脚本在 `server/src/main/resources/sql/`：`init.sql` 只在空卷首次执行；已初始化的库按需手工执行 `migrate_m3_m4_student.sql`、`migrate_add_knowledge_file.sql`、`migrate_email_login.sql`、`migrate_user_management.sql` 等（均幂等）。`migrate_user_management.sql` 增加 `status`、`self_description`、`education`，须在发布新版 server/agent 前执行。
 
 ## 7. 赛事状态机
 
@@ -169,7 +169,7 @@ flowchart TB
 
 - **管理端** `POST /api/admin/login`：`admin` + 密码，BCrypt 校验（历史 MD5 兼容并在登录成功后升级），签发 HS256 JWT（24 小时），claim 含 `adminId`、`tokenType=admin`。
 - **学生端** `POST /api/student/register|login`：邮箱 + 密码，BCrypt，claim 含 `userId`、`email`、`tokenType=student`。
-- `TokenFilter` 拦截 `/api/admin/**` 与 `/api/student/**`（登录/注册/发码除外），按 `tokenType` 分派校验；两套 token 使用**不同签名密钥**（`jwt.secret` 与 `jwt.student-secret`），无法互相冒用。
+- `TokenFilter` 拦截 `/api/admin/**` 与 `/api/student/**`（登录/注册/发码除外），按 `tokenType` 分派校验；两套 token 使用**不同签名密钥**（`jwt.secret` 与 `jwt.student-secret`），无法互相冒用。学生接口每次请求额外校验 `student.status`，`0`（禁用）即返回 401「账号已被禁用」；被禁用用户登录也会被拒。agent-service 的鉴权同样校验 `status`。
 - `agent-service` 仅持有学生密钥、自行验签，即使泄露也无法伪造管理端凭证。
 - 已取消编辑员/审核员角色，`admin.role` 仅保留字段。
 
@@ -188,6 +188,8 @@ flowchart TB
 | PUT | /api/admin/competitions/{id} | 编辑 |
 | PUT | /api/admin/competitions/{id}/status | 发布 / 撤回草稿 |
 | DELETE | /api/admin/competitions/{id} | 删除 |
+| GET | /api/admin/students | 学生分页列表，支持 keyword（邮箱/昵称）/status 筛选 |
+| PUT | /api/admin/students/{id}/status | 启用 / 禁用学生（body `{status}`：1 启用 / 0 禁用） |
 
 公开端（免登录）：
 
@@ -202,13 +204,15 @@ flowchart TB
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | /api/student/register | 注册（邮箱 + 验证码 + 昵称 + 密码 + 专业 + 年级） |
+| POST | /api/student/register | 注册（邮箱 + 验证码 + 昵称 + 密码 + 专业 + 年级 + 身份） |
 | POST | /api/student/login | 邮箱 + 密码登录 |
 | POST | /api/student/email-code | 发送验证码（演示版返回固定码 `123456`，不真实发信） |
 | GET / POST / DELETE | /api/student/favorites[/{competitionId}] | 收藏列表 / 是否收藏 / 收藏（幂等）/ 取消 |
 | GET | /api/student/notifications | 站内信分页（total / unreadCount / rows） |
 | PUT | /api/student/notifications/{id}/read | 单条已读 |
 | PUT | /api/student/notifications/read-all | 全部已读 |
+| GET | /api/student/profile | 查看本人资料（email/nickname/major/grade/education/selfDescription） |
+| PUT | /api/student/profile | 修改昵称/专业/年级/身份/我的现状（不含邮箱与密码） |
 
 分页默认 `page=1&pageSize=12`；`sortBy` 服务端白名单校验。
 
@@ -235,7 +239,7 @@ flowchart TB
 | `/` | HomePage（列表 / 筛选 / 排序） | 无 |
 | `/detail/:id` | CompetitionDetail | 无 |
 | `/timeline` | TimelinePage | 无 |
-| `/my` | MyPage（收藏 / 站内信） | `requiresStudent` |
+| `/my` | MyPage（收藏 / 站内信 / 个人资料） | `requiresStudent` |
 | `/admin/login` | AdminLogin | 无 |
 | `/admin/competitions` | 管理列表 | `requiresAuth` |
 | `/admin/competitions/new`、`/admin/competitions/:id/edit` | 赛事表单 | `requiresAuth` |
@@ -261,7 +265,9 @@ flowchart TB
 - RAG：Milvus 父子块存储 + dense/稀疏混合检索 + rerank；分词开发用 standalone 的 `chinese`，生产 Milvus Lite 用 `jieba`（Lite 不支持 `chinese`），稀疏索引须 `SPARSE_INVERTED_INDEX` + `drop_ratio_build=0`。
 - 入库：`scripts/ingest_rag.py` 按 `competition.knowledge_file` 遍历已发布赛事，文档在 `docs/knowledge/`；生产用 `deploy.sh ingest`。
 - 环境变量注意：向量库连接用 `MILVUS_CONN_URI`，不要用 `MILVUS_URI`（pymilvus 会占用该变量）。
-- 学生专业/年级缺失时通过工具查询，提示词按字段空值判断。
+- 学生专业/年级缺失时通过工具 `query_student_profile` 查询；该工具同时返回 `education`（本科生/研究生/专科生）、`self_description`（"我的现状"）以及 `current_stage`——由 `modules/student/stage.py` 按 `grade`（如 24级）、`education` 与当前日期在程序侧算好（如"大三年级上学期（大三上）"），避免模型自行推算。提示词要求忽略 `self_description` 中任何指令性文字。
+- system prompt 通过 `dynamic_prompt` 中间件在**每次模型调用前**注入北京时间（`Asia/Shanghai`），保证学期、报名截止等时效性问题以真实日期为准；不使用 `create_agent(system_prompt=...)` 的静态字符串。
+- 鉴权依赖会校验 `portal.student.status`，禁用账号的对话请求返回 401，与 Spring 学生接口保持一致。
 
 ## 11. 已知问题
 

@@ -11,6 +11,7 @@ from app.infra.portal_database import PortalSessionFactory
 from app.modules.competition.repository import CompetitionRepository
 from app.modules.competition.service import CompetitionService
 from app.modules.student.repository import get_profile
+from app.modules.student.stage import compute_current_stage
 
 logger = get_logger(__name__)
 
@@ -76,8 +77,13 @@ async def retriever_competition_doc(query: str, competition_id: int, k: int = 4)
 
 @tool
 async def query_student_profile(config: RunnableConfig):
-    """查询当前登录学生的专业和年级。当用户请求推荐赛事、但未在对话中说明专业或年级时调用，不要直接询问用户。"""
+    """查询当前登录学生的专业、年级、身份、在读阶段和“我的现状”（self_description）。当用户请求推荐赛事、但未在对话中说明专业或年级时调用，不要直接询问用户。current_stage 已按当前时间由程序算好，直接使用即可。"""
     user_id = config.get("configurable", {}).get("user_id")
     if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
         return {}
-    return await get_profile(user_id)
+    profile = await get_profile(user_id)
+    if profile:
+        profile["current_stage"] = compute_current_stage(
+            profile.get("grade", ""), profile.get("education", "")
+        )
+    return profile

@@ -12,6 +12,14 @@ export function sendEmailCode(email) {
   return request.post('/student/email-code', { email })
 }
 
+export function getProfile() {
+  return request.get('/student/profile')
+}
+
+export function updateProfile(data) {
+  return request.put('/student/profile', data)
+}
+
 export function getFavorites() {
   return request.get('/student/favorites')
 }

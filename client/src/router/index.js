@@ -67,6 +67,12 @@ const routes = [
         name: 'ErrorLogList',
         component: () => import('@/views/admin/ErrorLogList.vue'),
         meta: { title: '报错日志' }
+      },
+      {
+        path: 'users',
+        name: 'StudentList',
+        component: () => import('@/views/admin/StudentList.vue'),
+        meta: { title: '用户管理' }
       }
     ]
   }

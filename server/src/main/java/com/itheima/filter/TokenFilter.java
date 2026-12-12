@@ -1,7 +1,10 @@
 package com.itheima.filter;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.itheima.mapper.StudentMapper;
 import com.itheima.pojo.Result;
+import com.itheima.pojo.Student;
 import com.itheima.utils.JwtUtils;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +22,9 @@ public class TokenFilter implements Filter {
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @Autowired
+    private StudentMapper studentMapper;
 
     private static final ObjectMapper mapper = new ObjectMapper(); // JSON 序列化器，static final 全局复用
 
@@ -75,6 +81,25 @@ public class TokenFilter implements Filter {
                     writeUnauthorized(resp, "Token 无效");// token 类型不是 student 或没 id，拒绝访问
                     return;
                 }
+                // 学生接口每次请求校验账号状态，禁用账号立即失效。
+                // Filter 内异常不会进入 @RestControllerAdvice，数据库异常必须自行兜底。
+                Student student;
+                try {
+                    student = studentMapper.selectOne(new LambdaQueryWrapper<Student>()
+                            .select(Student::getStatus)
+                            .eq(Student::getId, userId));
+                } catch (Exception e) {
+                    writeError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "服务暂时不可用，请稍后再试");
+                    return;
+                }
+                if (student == null) {
+                    writeUnauthorized(resp, "Token 无效");
+                    return;
+                }
+                if (student.getStatus() == null || student.getStatus() != 1) {
+                    writeUnauthorized(resp, "账号已被禁用");
+                    return;
+                }
                 req.setAttribute("studentId", userId);// 把学生 id 放进请求属性，供后续 Controller 使用
             } else { // 管理员接口分支
                 Long adminId = claims.get("adminId", Long.class);
@@ -95,6 +120,14 @@ public class TokenFilter implements Filter {
     // 统一以 401 + JSON 形式返回错误信息，而不是抛异常
     private void writeUnauthorized(HttpServletResponse resp, String msg) throws IOException {
         resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        resp.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        resp.setCharacterEncoding("UTF-8");
+        resp.getWriter().write(mapper.writeValueAsString(Result.error(msg)));
+    }
+
+    // 基础设施异常（无法交给全局异常处理器）以指定状态码 + JSON 返回
+    private void writeError(HttpServletResponse resp, int status, String msg) throws IOException {
+        resp.setStatus(status);
         resp.setContentType(MediaType.APPLICATION_JSON_VALUE);
         resp.setCharacterEncoding("UTF-8");
         resp.getWriter().write(mapper.writeValueAsString(Result.error(msg)));

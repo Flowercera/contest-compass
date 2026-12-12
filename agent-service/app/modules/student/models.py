@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.modules.competition.models import PortalBase
@@ -15,3 +15,6 @@ class Student(PortalBase):
     nickname: Mapped[str] = mapped_column(String(50))
     major: Mapped[str | None] = mapped_column(String(100))
     grade: Mapped[str | None] = mapped_column(String(20))
+    education: Mapped[str | None] = mapped_column(String(10))
+    status: Mapped[int] = mapped_column(SmallInteger)
+    self_description: Mapped[str | None] = mapped_column(String(500))
